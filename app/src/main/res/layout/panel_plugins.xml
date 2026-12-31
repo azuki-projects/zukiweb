@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/zuki_bg"
+    android:orientation="vertical">
+
+    <!-- Header -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:background="@color/zuki_surface"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="8dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Zuki Plugins"
+            android:textColor="@color/zuki_text_primary"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btn_copy_ai_prompt"
+            style="@style/ZukiChipButton"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginEnd="6dp"
+            android:text="AI Prompt"
+            android:textColor="@color/zuki_accent"
+            app:strokeColor="@color/zuki_accent" />
+
+        <Button
+            android:id="@+id/btn_import_plugin_zip"
+            style="@style/ZukiChipButton"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginEnd="6dp"
+            android:text="Import ZIP" />
+
+        <ImageButton
+            android:id="@+id/plugins_btn_close"
+            style="@style/ZukiIconButton"
+            android:contentDescription="@string/cd_close"
+            android:src="@drawable/ic_close"
+            app:tint="@color/zuki_text_primary" />
+    </LinearLayout>
+
+    <!-- Mode Switch: Installed vs Marketplace -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/zuki_surface"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="10dp">
+
+        <Button
+            android:id="@+id/btn_tab_installed"
+            style="@style/ZukiPrimaryButton"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:text="Installed" />
+
+        <Button
+            android:id="@+id/btn_tab_marketplace"
+            style="@style/ZukiChipButton"
+            android:layout_width="0dp"
+            android:layout_height="42dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:text="Marketplace" />
+
+        <Button
+            android:id="@+id/btn_create_plugin"
+            style="@style/ZukiChipButton"
+            android:layout_width="wrap_content"
+            android:layout_height="42dp"
+            android:text="+ New"
+            android:textColor="@color/zuki_secondary"
+            app:strokeColor="@color/zuki_secondary" />
+    </LinearLayout>
+
+    <!-- Search + Category Filter -->
+    <LinearLayout
+        android:id="@+id/marketplace_filters"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingTop="10dp"
+        android:paddingEnd="12dp">
+
+        <EditText
+            android:id="@+id/plugin_search_input"
+            android:layout_width="match_parent"
+            android:layout_height="42dp"
+            android:background="@drawable/bg_input"
+            android:hint="Search plugins…"
+            android:inputType="text"
+            android:paddingStart="14dp"
+            android:paddingEnd="14dp"
+            android:singleLine="true"
+            android:textColor="@color/zuki_text_primary"
+            android:textColorHint="@color/zuki_text_muted"
+            android:textSize="13sp" />
+
+        <HorizontalScrollView
+            android:id="@+id/category_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/category_chip_row"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
+    </LinearLayout>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/plugins_recycler"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipToPadding="false"
+        android:padding="12dp" />
+</LinearLayout>

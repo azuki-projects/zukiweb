@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Zuki Browser</string>
+    <string name="hint_address_bar">Search or enter URL…</string>
+    <string name="hint_find_in_page">Find in page…</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_forward">Forward</string>
+    <string name="cd_reload">Reload</string>
+    <string name="cd_stop">Stop loading</string>
+    <string name="cd_home">Home</string>
+    <string name="cd_tabs">Tabs</string>
+    <string name="cd_menu">More options</string>
+    <string name="cd_security">Site security info</string>
+    <string name="cd_devtools">Developer Tools</string>
+    <string name="cd_plugins">Plugins</string>
+    <string name="cd_script_lab">Script Lab</string>
+    <string name="cd_bookmarks">Bookmarks</string>
+    <string name="cd_history">History</string>
+    <string name="cd_downloads">Downloads</string>
+    <string name="cd_settings">Settings</string>
+    <string name="cd_close">Close</string>
+    <string name="cd_new_tab">New tab</string>
+    <string name="cd_private_tab">New private tab</string>
+    <string name="cd_clear">Clear</string>
+    <string name="cd_run">Run</string>
+    <string name="cd_copy">Copy</string>
+    <string name="cd_share">Share</string>
+    <string name="cd_save">Save</string>
+    <string name="cd_format">Format</string>
+    <string name="cd_find_prev">Previous match</string>
+    <string name="cd_find_next">Next match</string>
+    <string name="cd_add">Add</string>
+    <string name="cd_search">Search</string>
+
+    <string name="nav_browser">Browser</string>
+    <string name="nav_tabs">Tabs</string>
+    <string name="nav_devtools">DevTools</string>
+    <string name="nav_plugins">Plugins</string>
+    <string name="nav_lab">Script Lab</string>
+    <string name="nav_menu">Menu</string>
+
+    <string name="msg_url_copied">URL copied to clipboard</string>
+    <string name="msg_no_results">No items found</string>
+</resources>

@@ -1,0 +1,7 @@
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0D0D12;color:#fff;font-family:sans-serif;padding:18px}
+h2{color:#7777FF;margin-bottom:6px}
+.sub{color:#9C9CAE;font-size:12px;margin-bottom:16px}
+button{display:block;width:100%;padding:14px;margin:10px 0;background:#17171F;color:#fff;border:1px solid #2A2A36;border-radius:12px;font-size:14px;font-weight:600}
+button.primary{background:#00E5A0;color:#071A14;border:none}
+button.reset{border-color:#FF5C75;color:#FF5C75}

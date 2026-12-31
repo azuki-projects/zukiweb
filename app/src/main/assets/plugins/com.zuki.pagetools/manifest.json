@@ -1,0 +1,22 @@
+{
+  "id": "com.zuki.pagetools",
+  "name": "Zuki Page Tools",
+  "version": "1.2.0",
+  "author": "Zuki",
+  "category": "Utilities",
+  "icon": "⚡",
+  "description": "Webpage utilities: URL/title tools, dark mode, source viewer, and AI plugin ZIP prompt copier.",
+  "main": "main.js",
+  "interface": "index.html",
+  "css": "style.css",
+  "permissions": [
+    "browser.read",
+    "browser.navigation",
+    "browser.script",
+    "clipboard.write",
+    "ui.panel",
+    "ui.notification",
+    "storage.local",
+    "devtools.read"
+  ]
+}

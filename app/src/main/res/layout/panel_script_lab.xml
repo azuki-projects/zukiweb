@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/zuki_bg"
+    android:orientation="vertical">
+
+    <!-- Header -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:background="@color/zuki_surface"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="16dp"
+        android:paddingEnd="6dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Script Lab IDE"
+            android:textColor="@color/zuki_secondary"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/lab_btn_wizard"
+            style="@style/ZukiChipButton"
+            android:layout_width="wrap_content"
+            android:layout_height="40dp"
+            android:layout_marginEnd="4dp"
+            android:text="Plugin Wizard" />
+
+        <ImageButton
+            android:id="@+id/lab_btn_close"
+            style="@style/ZukiIconButton"
+            android:contentDescription="@string/cd_close"
+            android:src="@drawable/ic_close"
+            app:tint="@color/zuki_text_primary" />
+    </LinearLayout>
+
+    <!-- Language Tabs -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/zuki_surface"
+        android:orientation="horizontal"
+        android:paddingStart="8dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="8dp">
+
+        <TextView
+            android:id="@+id/lab_lang_js"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_badge_accent"
+            android:gravity="center"
+            android:text="JS"
+            android:textColor="@color/zuki_accent"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/lab_lang_html"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_card_elevated"
+            android:gravity="center"
+            android:text="HTML"
+            android:textColor="@color/zuki_text_secondary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/lab_lang_css"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="4dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_card_elevated"
+            android:gravity="center"
+            android:text="CSS"
+            android:textColor="@color/zuki_text_secondary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/lab_lang_json"
+            android:layout_width="0dp"
+            android:layout_height="34dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_card_elevated"
+            android:gravity="center"
+            android:text="JSON"
+            android:textColor="@color/zuki_text_secondary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Action Bar -->
+    <HorizontalScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@color/zuki_surface_elevated"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp">
+
+            <Button
+                android:id="@+id/lab_btn_run"
+                style="@style/ZukiPrimaryButton"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginEnd="6dp"
+                android:minHeight="36dp"
+                android:text="▶ Sandbox" />
+
+            <Button
+                android:id="@+id/lab_btn_inject"
+                style="@style/ZukiChipButton"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginEnd="6dp"
+                android:minHeight="36dp"
+                android:text="Run on Page" />
+
+            <Button
+                android:id="@+id/lab_btn_format"
+                style="@style/ZukiChipButton"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginEnd="6dp"
+                android:minHeight="36dp"
+                android:text="Format" />
+
+            <Button
+                android:id="@+id/lab_btn_save"
+                style="@style/ZukiChipButton"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginEnd="6dp"
+                android:minHeight="36dp"
+                android:text="Save" />
+
+            <Button
+                android:id="@+id/lab_btn_load"
+                style="@style/ZukiChipButton"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginEnd="6dp"
+                android:minHeight="36dp"
+                android:text="Saved" />
+
+            <Button
+                android:id="@+id/lab_btn_templates"
+                style="@style/ZukiChipButton"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginEnd="6dp"
+                android:minHeight="36dp"
+                android:text="Templates" />
+
+            <Button
+                android:id="@+id/lab_btn_import"
+                style="@style/ZukiChipButton"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginEnd="6dp"
+                android:minHeight="36dp"
+                android:text="Import" />
+
+            <Button
+                android:id="@+id/lab_btn_export"
+                style="@style/ZukiChipButton"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:minHeight="36dp"
+                android:text="Export" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <!-- Code Editor Container (hosts custom line-numbered syntax-highlighted CodeEditorView) -->
+    <FrameLayout
+        android:id="@+id/lab_editor_host"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1.4"
+        android:background="@color/zuki_surface_input" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/zuki_border" />
+
+    <!-- Sandbox Preview / Console Output Tabs -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="36dp"
+        android:background="@color/zuki_surface"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="12dp"
+        android:paddingEnd="8dp">
+
+        <TextView
+            android:id="@+id/lab_out_label"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="SANDBOX OUTPUT &amp; LOGS"
+            android:textColor="@color/zuki_accent"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/lab_toggle_preview"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:text="PREVIEW"
+            android:textColor="@color/zuki_secondary"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/lab_clear_log"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:gravity="center"
+            android:paddingStart="10dp"
+            android:paddingEnd="10dp"
+            android:text="CLEAR"
+            android:textColor="@color/zuki_text_secondary"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <FrameLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="0.8"
+        android:background="@color/zuki_bg">
+
+        <ScrollView
+            android:id="@+id/lab_log_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:padding="10dp">
+
+            <TextView
+                android:id="@+id/lab_log_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:text="Ready. Write code and tap ▶ Sandbox or Run on Page."
+                android:textColor="@color/zuki_text_secondary"
+                android:textSize="11sp" />
+        </ScrollView>
+
+        <FrameLayout
+            android:id="@+id/lab_preview_host"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
+    </FrameLayout>
+</LinearLayout>

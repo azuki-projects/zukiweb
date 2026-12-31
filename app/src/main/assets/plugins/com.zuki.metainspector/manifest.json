@@ -1,0 +1,13 @@
+{
+  "id": "com.zuki.metainspector",
+  "name": "Meta & SEO Inspector",
+  "version": "1.1.0",
+  "author": "Zuki Dev",
+  "category": "Developer",
+  "icon": "🔎",
+  "description": "Audits page meta tags, OpenGraph data, headings hierarchy, links, and images on the active tab.",
+  "main": "main.js",
+  "interface": "index.html",
+  "css": "style.css",
+  "permissions": ["browser.read", "browser.script", "clipboard.write", "ui.notification"]
+}

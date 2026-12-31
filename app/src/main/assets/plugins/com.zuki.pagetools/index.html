@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="style.css">
+  <title>Zuki Page Tools</title>
+</head>
+<body>
+  <header>
+    <h2>⚡ Zuki Page Tools</h2>
+    <p>Browser utility extension • v1.2.0</p>
+  </header>
+
+  <section class="info-card">
+    <div class="label">CURRENT PAGE</div>
+    <div id="cur-title" class="title">Loading…</div>
+    <div id="cur-url" class="url">—</div>
+  </section>
+
+  <section class="info-card">
+    <div class="label">CREATE PLUGIN ZIP WITH AI</div>
+    <button class="primary" onclick="ZukiPageTools.copyAiPluginPrompt()">Copy AI Plugin ZIP Prompt</button>
+    <p class="hint">Paste into any AI to generate all 4 plugin files (manifest.json, main.js, index.html, style.css) ready to zip and import.</p>
+  </section>
+
+  <main>
+    <button onclick="ZukiPageTools.copyUrl()">Copy Website URL</button>
+    <button onclick="ZukiPageTools.reload()">Reload Page</button>
+    <button onclick="ZukiPageTools.darkMode()">Toggle Dark Mode CSS</button>
+    <button onclick="ZukiPageTools.showPageSource()">View Page Source</button>
+    <button class="secondary" onclick="ZukiPageTools.copyForAi()">Copy Page Text for AI</button>
+  </main>
+
+  <section id="output-box" class="info-card" style="display:none">
+    <div id="output-label" class="label">OUTPUT</div>
+    <pre id="output-pre"></pre>
+  </section>
+
+  <footer>Zuki Browser Plugin System • Sandboxed</footer>
+</body>
+</html>

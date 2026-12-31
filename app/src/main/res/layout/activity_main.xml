@@ -1,0 +1,501 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root_layout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/zuki_bg"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:id="@+id/main_shell"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical">
+
+        <!-- TOP CHROME: Address Bar -->
+        <LinearLayout
+            android:id="@+id/top_bar"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:background="@color/zuki_surface"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="6dp"
+            android:paddingEnd="4dp">
+
+            <LinearLayout
+                android:id="@+id/address_pill"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_address_bar"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="2dp"
+                android:paddingEnd="2dp">
+
+                <ImageButton
+                    android:id="@+id/btn_security"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/cd_security"
+                    android:padding="13dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_lock"
+                    app:tint="@color/zuki_accent" />
+
+                <AutoCompleteTextView
+                    android:id="@+id/address_input"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:background="@null"
+                    android:completionThreshold="1"
+                    android:dropDownAnchor="@id/top_bar"
+                    android:dropDownVerticalOffset="2dp"
+                    android:ellipsize="end"
+                    android:hint="@string/hint_address_bar"
+                    android:imeOptions="actionGo"
+                    android:inputType="textUri|textNoSuggestions"
+                    android:popupBackground="@drawable/bg_card_elevated"
+                    android:selectAllOnFocus="true"
+                    android:singleLine="true"
+                    android:textColor="@color/zuki_text_primary"
+                    android:textColorHint="@color/zuki_text_muted"
+                    android:textSize="14sp" />
+
+                <ImageButton
+                    android:id="@+id/btn_reload"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/cd_reload"
+                    android:padding="13dp"
+                    android:scaleType="centerInside"
+                    android:src="@drawable/ic_reload"
+                    app:tint="@color/zuki_text_secondary" />
+            </LinearLayout>
+
+            <FrameLayout
+                android:id="@+id/btn_tabs_top"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="@string/cd_tabs"
+                android:focusable="true">
+
+                <TextView
+                    android:id="@+id/txt_tab_count"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_tab_count"
+                    android:gravity="center"
+                    android:text="1"
+                    android:textColor="@color/zuki_text_primary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </FrameLayout>
+
+            <ImageButton
+                android:id="@+id/btn_menu"
+                style="@style/ZukiIconButton"
+                android:contentDescription="@string/cd_menu"
+                android:src="@drawable/ic_more"
+                app:tint="@color/zuki_text_primary" />
+        </LinearLayout>
+
+        <!-- Loading Progress Bar -->
+        <ProgressBar
+            android:id="@+id/progress_bar"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="3dp"
+            android:indeterminate="false"
+            android:max="100"
+            android:progressDrawable="@drawable/progress_zuki"
+            android:visibility="gone" />
+
+        <!-- Find In Page Bar -->
+        <LinearLayout
+            android:id="@+id/find_bar"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:background="@color/zuki_surface_elevated"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="4dp"
+            android:visibility="gone">
+
+            <EditText
+                android:id="@+id/find_input"
+                android:layout_width="0dp"
+                android:layout_height="38dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_input"
+                android:hint="@string/hint_find_in_page"
+                android:imeOptions="actionSearch"
+                android:inputType="text"
+                android:paddingStart="12dp"
+                android:paddingEnd="12dp"
+                android:singleLine="true"
+                android:textColor="@color/zuki_text_primary"
+                android:textColorHint="@color/zuki_text_muted"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/find_count"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="8dp"
+                android:paddingEnd="4dp"
+                android:text="0/0"
+                android:textColor="@color/zuki_text_secondary"
+                android:textSize="12sp" />
+
+            <ImageButton
+                android:id="@+id/btn_find_prev"
+                style="@style/ZukiIconButton"
+                android:contentDescription="@string/cd_find_prev"
+                android:rotation="90"
+                android:src="@drawable/ic_back"
+                app:tint="@color/zuki_text_primary" />
+
+            <ImageButton
+                android:id="@+id/btn_find_next"
+                style="@style/ZukiIconButton"
+                android:contentDescription="@string/cd_find_next"
+                android:rotation="90"
+                android:src="@drawable/ic_forward"
+                app:tint="@color/zuki_text_primary" />
+
+            <ImageButton
+                android:id="@+id/btn_find_close"
+                style="@style/ZukiIconButton"
+                android:contentDescription="@string/cd_close"
+                android:src="@drawable/ic_close"
+                app:tint="@color/zuki_text_secondary" />
+        </LinearLayout>
+
+        <!-- Color Picker Active Banner -->
+        <LinearLayout
+            android:id="@+id/color_picker_bar"
+            android:layout_width="match_parent"
+            android:layout_height="52dp"
+            android:background="@color/zuki_surface_elevated"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingEnd="6dp"
+            android:visibility="gone">
+
+            <View
+                android:id="@+id/color_swatch"
+                android:layout_width="28dp"
+                android:layout_height="28dp"
+                android:background="@color/zuki_accent" />
+
+            <TextView
+                android:id="@+id/color_hex_text"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:fontFamily="monospace"
+                android:text="Tap anywhere on page to pick color"
+                android:textColor="@color/zuki_text_primary"
+                android:textSize="12sp" />
+
+            <ImageButton
+                android:id="@+id/btn_copy_color"
+                style="@style/ZukiIconButton"
+                android:contentDescription="@string/cd_copy"
+                android:src="@drawable/ic_copy"
+                app:tint="@color/zuki_accent" />
+
+            <ImageButton
+                android:id="@+id/btn_close_picker"
+                style="@style/ZukiIconButton"
+                android:contentDescription="@string/cd_close"
+                android:src="@drawable/ic_close"
+                app:tint="@color/zuki_text_secondary" />
+        </LinearLayout>
+
+        <!-- Viewport Simulator Active Banner -->
+        <LinearLayout
+            android:id="@+id/viewport_banner"
+            android:layout_width="match_parent"
+            android:layout_height="34dp"
+            android:background="@color/zuki_secondary_dim"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="12dp"
+            android:paddingEnd="8dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/viewport_banner_text"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Viewport: Mobile 375x667"
+                android:textColor="@color/zuki_text_primary"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btn_viewport_reset"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:gravity="center"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp"
+                android:text="RESET"
+                android:textColor="@color/zuki_accent"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- MAIN WORKSPACE -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <!-- Live Browser Area (with optional centered viewport simulator frame) -->
+            <FrameLayout
+                android:id="@+id/browser_wrapper"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/zuki_bg">
+
+                <FrameLayout
+                    android:id="@+id/webview_container"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_gravity="center" />
+
+                <!-- Transparent touch overlay used only during Color Picker mode -->
+                <View
+                    android:id="@+id/color_picker_overlay"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:visibility="gone" />
+            </FrameLayout>
+
+            <!-- Secondary Panels Host (Tabs / DevTools / Plugins / Script Lab / Bookmarks / History / Downloads / Settings) -->
+            <FrameLayout
+                android:id="@+id/panel_host"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@color/zuki_bg"
+                android:visibility="gone" />
+
+            <!-- Floating DevTools Button -->
+            <com.google.android.material.floatingactionbutton.FloatingActionButton
+                android:id="@+id/fab_devtools"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom|end"
+                android:layout_margin="16dp"
+                android:contentDescription="@string/cd_devtools"
+                android:src="@drawable/ic_code"
+                app:backgroundTint="@color/zuki_surface_elevated"
+                app:borderWidth="1.5dp"
+                app:elevation="6dp"
+                app:fabSize="normal"
+                app:tint="@color/zuki_accent" />
+
+            <!-- Fullscreen Exit Pill -->
+            <TextView
+                android:id="@+id/btn_exit_fullscreen"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_gravity="top|end"
+                android:layout_margin="12dp"
+                android:background="@drawable/bg_badge_accent"
+                android:gravity="center"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                android:text="Exit Fullscreen"
+                android:textColor="@color/zuki_accent"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <!-- Divider -->
+        <View
+            android:id="@+id/bottom_divider"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/zuki_border" />
+
+        <!-- BOTTOM NAVIGATION BAR -->
+        <LinearLayout
+            android:id="@+id/bottom_bar"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:background="@color/zuki_surface"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btn_back"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/cd_back"
+                android:padding="12dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_back"
+                app:tint="@color/zuki_text_primary" />
+
+            <ImageButton
+                android:id="@+id/btn_forward"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/cd_forward"
+                android:padding="12dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_forward"
+                app:tint="@color/zuki_text_primary" />
+
+            <ImageButton
+                android:id="@+id/btn_home"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/cd_home"
+                android:padding="12dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_home"
+                app:tint="@color/zuki_accent" />
+
+            <ImageButton
+                android:id="@+id/btn_devtools_nav"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/cd_devtools"
+                android:padding="12dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_code"
+                app:tint="@color/zuki_text_primary" />
+
+            <ImageButton
+                android:id="@+id/btn_plugins_nav"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/cd_plugins"
+                android:padding="12dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_plugin"
+                app:tint="@color/zuki_secondary" />
+
+            <ImageButton
+                android:id="@+id/btn_lab_nav"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/cd_script_lab"
+                android:padding="12dp"
+                android:scaleType="centerInside"
+                android:src="@drawable/ic_terminal"
+                app:tint="@color/zuki_text_primary" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Isolated Plugin HTML Panel Sheet Overlay -->
+    <FrameLayout
+        android:id="@+id/plugin_panel_scrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/scrim"
+        android:clickable="true"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/plugin_panel_sheet"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_gravity="bottom"
+            android:layout_marginTop="72dp"
+            android:background="@drawable/bg_sheet"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="52dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingStart="16dp"
+                android:paddingEnd="6dp">
+
+                <TextView
+                    android:id="@+id/plugin_panel_title"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:text="Plugin Panel"
+                    android:textColor="@color/zuki_accent"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_badge_secondary"
+                    android:paddingStart="8dp"
+                    android:paddingTop="3dp"
+                    android:paddingEnd="8dp"
+                    android:paddingBottom="3dp"
+                    android:text="SANDBOXED"
+                    android:textColor="@color/zuki_secondary"
+                    android:textSize="9sp"
+                    android:textStyle="bold" />
+
+                <ImageButton
+                    android:id="@+id/btn_close_plugin_panel"
+                    style="@style/ZukiIconButton"
+                    android:contentDescription="@string/cd_close"
+                    android:src="@drawable/ic_close"
+                    app:tint="@color/zuki_text_primary" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/zuki_border" />
+
+            <FrameLayout
+                android:id="@+id/plugin_webview_host"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- HTML5 Fullscreen Video Container -->
+    <FrameLayout
+        android:id="@+id/fullscreen_container"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/black"
+        android:visibility="gone" />
+</FrameLayout>

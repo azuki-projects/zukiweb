@@ -1,0 +1,13 @@
+{
+  "id": "com.zuki.cssgrid",
+  "name": "CSS Layout Debugger",
+  "version": "1.0.2",
+  "author": "Zuki Dev",
+  "category": "Developer",
+  "icon": "📐",
+  "description": "Draws CSS bounding box outlines on every element and displays a live viewport size badge for responsive layout debugging.",
+  "main": "main.js",
+  "interface": "index.html",
+  "css": "style.css",
+  "permissions": ["browser.script", "ui.notification"]
+}

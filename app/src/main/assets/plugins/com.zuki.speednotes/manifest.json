@@ -1,0 +1,13 @@
+{
+  "id": "com.zuki.speednotes",
+  "name": "Speed Notes",
+  "version": "1.0.0",
+  "author": "Zuki",
+  "category": "Productivity",
+  "icon": "📝",
+  "description": "Save persistent developer notes tied to your current webpage inside isolated plugin storage.",
+  "main": "main.js",
+  "interface": "index.html",
+  "css": "style.css",
+  "permissions": ["browser.read", "storage.local", "clipboard.write", "ui.notification"]
+}

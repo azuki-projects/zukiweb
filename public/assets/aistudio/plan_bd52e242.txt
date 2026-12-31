@@ -1,0 +1,499 @@
+PROJECT ZUKI BROWSER
+
+Advanced Android Web Browser + Developer Environment
+
+1. STRICT DEVELOPMENT REQUIREMENTS
+
+Use Java ONLY.
+
+Use Android XML for layouts and UI.
+
+ZERO Kotlin. Do not create Kotlin files.
+
+Do not use Jetpack Compose.
+
+Use Android Studio / CodeAssist compatible Gradle project.
+
+Target modern Android versions while maintaining compatibility with Android 10.
+
+Use WebView as the browser rendering engine.
+
+Use JavaScript for browser scripting and plugin execution.
+
+Use SharedPreferences or SQLite for local storage.
+
+No mandatory paid APIs or services.
+
+The application must be fully functional, not a UI prototype.
+
+2. BROWSER FEATURES
+
+Create a professional, advanced browser with a premium dark interface.
+
+Navigation
+
+Multiple tabs.
+
+Tab switcher with webpage previews.
+
+New tab and private tab.
+
+Back and forward.
+
+Reload and stop loading.
+
+Home button.
+
+Address and search bar.
+
+URL autocomplete.
+
+Search engine selection.
+
+Bookmark manager.
+
+Browsing history.
+
+Recently closed tabs.
+
+Download manager.
+
+File uploads and downloads.
+
+Desktop mode.
+
+Full-screen browsing.
+
+Page zoom controls.
+
+Find text on page.
+
+Share webpage.
+
+Save webpage for offline reading.
+
+QR code URL sharing.
+
+Custom homepage.
+
+Privacy
+
+Incognito browsing.
+
+Cookie management.
+
+Clear cache.
+
+Clear history.
+
+Clear browsing data.
+
+Website permissions manager.
+
+JavaScript enable/disable per website.
+
+Pop-up blocker.
+
+Tracking protection.
+
+Do Not Track option.
+
+HTTPS information indicator.
+
+3. ADVANCED DEVELOPER TOOLS
+
+Create a complete developer environment accessible from the browser menu.
+
+Developer console
+
+JavaScript console.
+
+Execute JavaScript on the current webpage.
+
+Display console.log, console.warn and console.error.
+
+Error history.
+
+Clear console.
+
+Live execution results.
+
+Console command history.
+
+Element inspector
+
+Inspect HTML elements.
+
+Display DOM hierarchy.
+
+View HTML source.
+
+Edit HTML live.
+
+Edit CSS live.
+
+View computed CSS.
+
+Add custom CSS.
+
+Highlight selected elements.
+
+Inspect element dimensions.
+
+Copy element HTML.
+
+Copy element selector.
+
+Network inspector
+
+Monitor webpage requests where technically supported.
+
+Show request URLs.
+
+HTTP methods.
+
+Status codes.
+
+Response headers.
+
+Request headers.
+
+Request timing.
+
+Filter requests.
+
+Copy request information.
+
+Additional developer tools
+
+JavaScript editor.
+
+HTML editor.
+
+CSS editor.
+
+JSON viewer and formatter.
+
+Local storage viewer.
+
+Session storage viewer.
+
+Cookie viewer.
+
+User-agent editor.
+
+View page source.
+
+Page performance information.
+
+Device viewport simulator.
+
+Responsive screen preview.
+
+Website color picker.
+
+Screenshot webpage.
+
+Export debugging logs.
+
+4. ZUKI PLUGIN SYSTEM
+
+Create an actual browser plugin manager.
+
+Plugins must be installable, removable, enableable and disableable.
+
+Support custom JavaScript plugins with HTML interfaces.
+
+Each plugin should have:
+
+Unique plugin ID.
+
+Plugin name.
+
+Version.
+
+Description.
+
+Author.
+
+Icon.
+
+JavaScript entry file.
+
+HTML interface.
+
+CSS styling.
+
+Permissions declaration.
+
+Plugin settings.
+
+Enable/disable functionality.
+
+Suggested directory structure:
+
+ZukiBrowser/ plugins/ sample-plugin/ manifest.json main.js index.html style.css 
+
+5. PLUGIN API
+
+Create a JavaScript API named Zuki.
+
+Plugins should be able to access approved browser functionality through this API.
+
+Example API:
+
+Zuki.browser.getCurrentUrl() Zuki.browser.getTitle() Zuki.browser.reload() Zuki.browser.goBack() Zuki.browser.goForward() Zuki.tabs.getAll() Zuki.tabs.create(url) Zuki.tabs.close(tabId) Zuki.ui.showNotification(message) Zuki.ui.openPanel(html) Zuki.ui.closePanel() Zuki.storage.get(key) Zuki.storage.set(key, value) Zuki.storage.remove(key) Zuki.devtools.log(message) Zuki.devtools.inspect() Zuki.clipboard.copy(text) 
+
+All APIs must be implemented in Java and exposed through a controlled JavaScript bridge.
+
+IMPORTANT:
+
+Never expose unrestricted Android Java objects.
+
+Validate plugin permissions.
+
+Isolate plugins from each other.
+
+Do not allow plugins to silently access passwords or authentication cookies.
+
+Require user approval for sensitive permissions.
+
+Restrict plugin execution to approved contexts.
+
+Provide an option to revoke permissions.
+
+6. SAMPLE PLUGIN: ZUKI PAGE TOOLS
+
+Create a working example plugin to demonstrate the entire plugin system.
+
+Plugin name: Zuki Page Tools
+
+Plugin ID: com.zuki.pagetools
+
+Features:
+
+Show current website URL.
+
+Show current website title.
+export import. download sample. copy text for other ai to use
+
+Copy current URL.
+
+Reload current page.
+
+Display page HTML.
+
+Toggle custom dark CSS.
+
+Display a notification.
+
+Open a custom HTML plugin panel.
+
+manifest.json
+
+{ "id": "com.zuki.pagetools", "name": "Zuki Page Tools", "version": "1.0.0", "author": "Zuki", "description": "Useful webpage utilities.", "main": "main.js", "interface": "index.html", "permissions": [ "browser.read", "browser.navigation", "clipboard.write", "ui.panel" ] } 
+
+main.js
+
+const ZukiPageTools = { async init() { console.log("Zuki Page Tools loaded"); const url = await Zuki.browser.getCurrentUrl(); const title = await Zuki.browser.getTitle(); console.log("URL:", url); console.log("Title:", title); }, async copyUrl() { const url = await Zuki.browser.getCurrentUrl(); await Zuki.clipboard.copy(url); Zuki.ui.showNotification("URL copied!"); }, reload() { Zuki.browser.reload(); }, async showPageSource() { const html = await Zuki.browser.getPageSource(); Zuki.ui.openPanel( "<h2>Page Source</h2>" + "<pre></pre>" ); console.log(html); }, async darkMode() { await Zuki.browser.executePageScript(` document.documentElement.style.filter = document.documentElement.style.filter === "invert(1) hue-rotate(180deg)" ? "" : "invert(1) hue-rotate(180deg)"; `); } }; ZukiPageTools.init(); 
+
+index.html
+
+<!DOCTYPE html> <html> <head> <meta name="viewport" content="width=device-width, initial-scale=1"> <link rel="stylesheet" href="style.css"> <title>Zuki Page Tools</title> </head> <body> <header> <h2>⚡ Zuki Tools</h2> <p>Browser utility extension</p> </header> <main> <button onclick="ZukiPageTools.copyUrl()"> Copy Website URL </button> <button onclick="ZukiPageTools.reload()"> Reload Page </button> <button onclick="ZukiPageTools.darkMode()"> Toggle Dark Mode </button> <button onclick="ZukiPageTools.showPageSource()"> View Page Source </button> </main> <footer> Zuki Browser Plugin System </footer> </body> </html> 
+
+style.css
+
+* { box-sizing: border-box; } body { background: #101014; color: white; font-family: sans-serif; padding: 18px; } header { margin-bottom: 25px; } header h2 { color: #00e5a0; } button { display: block; width: 100%; padding: 15px; margin: 12px 0; background: #202027; color: white; border: 1px solid #34343d; border-radius: 12px; font-size: 15px; } button:active { background: #00a878; } footer { margin-top: 25px; color: #888; text-align: center; } 
+
+NOTE: The sample demonstrates the plugin structure. Implement the JavaScript API and plugin bridge so the sample works. The plugin interface must communicate with its plugin controller rather than relying on accidental global JavaScript scope.
+
+7. PLUGIN MARKETPLACE
+
+Create an extension marketplace inside the browser.
+
+Features:
+
+Browse available plugins.
+
+Search plugins.
+
+Plugin categories.
+
+Plugin details.
+
+Install plugin.
+
+Uninstall plugin.
+
+Update plugin.
+
+View permissions.
+
+Import plugin ZIP.
+
+Import local plugin folder.
+
+Export installed plugin.
+
+Developer-created plugins.
+
+Plugin version management.
+
+Create a local plugin development environment where users can write and test plugins without leaving the browser.
+
+8. BUILT-IN SCRIPT LAB
+
+Create a dedicated scripting environment.
+
+Editors:
+
+JavaScript editor.
+
+HTML editor.
+
+CSS editor.
+
+JSON editor.
+
+Features:
+
+Syntax highlighting.
+
+Line numbers.
+
+Auto indentation.
+
+Code formatting.
+
+Save scripts.
+
+Import scripts.
+
+Export scripts.
+
+Run scripts in a controlled sandbox.
+
+Script execution logs.
+
+Error reporting.
+
+Script templates.
+
+Plugin creation wizard.
+
+Allow developers to create a plugin by writing JavaScript and designing its HTML interface.
+
+9. ADVANCED UI DESIGN
+
+Design a modern professional dark interface.
+
+Color palette:
+
+Background: #0D0D12
+
+Surface: #17171F
+
+Accent: #00E5A0
+
+Secondary: #7777FF
+
+Text: #FFFFFF
+
+Main navigation:
+
+Browser
+
+Tabs
+
+Bookmarks
+
+Downloads
+
+History
+
+Developer Tools
+
+Plugins
+
+Script Lab
+
+Settings
+
+Include:
+
+Smooth animations.
+
+Modern icons.
+
+Rounded panels.
+
+Bottom navigation.
+
+Animated loading indicator.
+
+Custom tab cards.
+
+Floating developer tools button.
+
+Customizable toolbar.
+
+Responsive layouts.
+
+Landscape and portrait support.
+
+10. PROJECT ARCHITECTURE
+
+Use Java classes such as:
+
+MainActivity.java BrowserManager.java BrowserTab.java TabManager.java DownloadManager.java BookmarkManager.java HistoryManager.java CookieManager.java DeveloperTools.java ConsoleManager.java NetworkInspector.java PluginManager.java PluginLoader.java PluginManifest.java PluginAPI.java PluginPermissionManager.java ScriptLabManager.java StorageManager.java SettingsManager.java 
+
+Use XML layouts for all Android screens.
+
+Use HTML/CSS/JavaScript for plugin interfaces and developer-created web content.
+
+11. FINAL REQUIREMENTS
+
+Build the complete Android application.
+
+Every major button must work.
+
+Every developer tool must have real functionality.
+
+Implement the plugin loading system.
+
+Implement the JavaScript-to-Java API bridge securely.
+
+Include the complete Zuki Page Tools sample plugin.
+
+Include several additional sample plugins.
+
+Do not leave placeholder screens.
+
+Do not create fake developer tools.
+
+Do not use Kotlin anywhere.
+
+Do not use Compose.
+
+Do not omit project files.
+
+Make sure the project compiles.
+
+Test plugin installation, execution, permissions and removal.
+
+Provide the complete Android Studio/CodeAssist-compatible project.
+
+PROJECT NAME: Zuki Browser
+
+PACKAGE NAME: com.zuki.browser
+
+LANGUAGE: Java
+
+UI: Android XML + HTML/CSS for plugins
+
+SCRIPTING: JavaScript
+
+MINIMUM ANDROID: Android any
+
+GOAL: Build a powerful Android browser that also acts as a portable web development and plugin development environment.
+

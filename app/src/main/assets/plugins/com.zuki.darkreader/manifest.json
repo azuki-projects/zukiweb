@@ -1,0 +1,13 @@
+{
+  "id": "com.zuki.darkreader",
+  "name": "Dark Reader Pro",
+  "version": "1.2.0",
+  "author": "Zuki Labs",
+  "category": "Appearance",
+  "icon": "🌙",
+  "description": "Applies custom Midnight, OLED, Sepia, or High-Contrast themes to any website and remembers your preferred preset.",
+  "main": "main.js",
+  "interface": "index.html",
+  "css": "style.css",
+  "permissions": ["browser.script", "storage.local", "ui.notification"]
+}

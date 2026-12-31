@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html><head><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="stylesheet" href="style.css"></head>
+<body>
+  <h2>📝 Speed Notes</h2>
+  <div id="page-url" class="url">—</div>
+  <textarea id="notes" rows="9" placeholder="Write page notes, bugs, selectors, or snippets…"></textarea>
+  <div class="row">
+    <button class="primary" onclick="SpeedNotes.save()">Save</button>
+    <button onclick="SpeedNotes.stampUrl()">+ URL</button>
+    <button onclick="SpeedNotes.copy()">Copy</button>
+    <button class="danger" onclick="SpeedNotes.clear()">Clear</button>
+  </div>
+</body></html>

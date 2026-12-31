@@ -1,0 +1,6 @@
+{
+  "name": "Zuki Browser",
+  "description": "Advanced Java & XML Android web browser with built-in Developer Tools, secure Zuki Plugin System, Plugin Marketplace, and Script Lab IDE.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
