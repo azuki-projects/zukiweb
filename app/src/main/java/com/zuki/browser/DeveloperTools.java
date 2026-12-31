@@ -395,6 +395,17 @@ public class DeveloperTools {
         return sv;
     }
 
+    public static final class NetworkSearchWatcher implements TextWatcher {
+        private final DeveloperTools owner;
+        public NetworkSearchWatcher(DeveloperTools owner) { this.owner = owner; }
+        @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+        @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+        @Override public void afterTextChanged(Editable s) {
+            owner.netSearch = s.toString();
+            if (owner.networkListView != null) owner.populateNetworkRows(owner.networkListView);
+        }
+    }
+
     // ==================== 3. NETWORK INSPECTOR ====================
     private View buildNetworkView() {
         LinearLayout root = verticalLayout();
@@ -402,14 +413,7 @@ public class DeveloperTools {
 
         EditText search = darkEditText("Filter URL or method…");
         search.setText(netSearch);
-        search.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override public void afterTextChanged(Editable s) {
-                netSearch = s.toString();
-                if (networkListView != null) populateNetworkRows(networkListView);
-            }
-        });
+        search.addTextChangedListener(new NetworkSearchWatcher(this));
         root.addView(search);
 
         LinearLayout filters = horizontalLayout();

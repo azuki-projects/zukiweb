@@ -81,18 +81,22 @@ public class PluginsPanelController {
         });
 
         EditText search = rootView.findViewById(R.id.plugin_search_input);
-        search.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override public void afterTextChanged(Editable s) {
-                searchQuery = s.toString();
-                refreshList();
-            }
-        });
+        search.addTextChangedListener(new PluginSearchWatcher(this));
 
         buildCategoryChips();
         refresh();
         return rootView;
+    }
+
+    public static final class PluginSearchWatcher implements TextWatcher {
+        private final PluginsPanelController owner;
+        public PluginSearchWatcher(PluginsPanelController owner) { this.owner = owner; }
+        @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+        @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+        @Override public void afterTextChanged(Editable s) {
+            owner.searchQuery = s.toString();
+            owner.refreshList();
+        }
     }
 
     private void buildCategoryChips() {

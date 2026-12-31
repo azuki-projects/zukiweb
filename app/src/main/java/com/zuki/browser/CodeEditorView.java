@@ -86,30 +86,36 @@ public class CodeEditorView extends AppCompatEditText {
         setPadding(gutterWidthPx + pad, pad, pad, pad);
         setLineSpacing(4 * density, 1.1f);
 
-        addTextChangedListener(new TextWatcher() {
-            int insertPos = -1;
-            int insertLen = 0;
+        addTextChangedListener(new EditorTextWatcher(this));
+    }
 
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
+    public static final class EditorTextWatcher implements TextWatcher {
+        private final CodeEditorView owner;
+        private int insertPos = -1;
+        private int insertLen = 0;
 
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-                insertPos = start;
-                insertLen = count;
-            }
+        public EditorTextWatcher(CodeEditorView owner) {
+            this.owner = owner;
+        }
 
-            @Override
-            public void afterTextChanged(Editable s) {
-                if (isHighlighting || isAutoIndenting) return;
-                // Simple auto-indent on newline
-                if (insertLen == 1 && insertPos >= 0 && insertPos < s.length() && s.charAt(insertPos) == '\n') {
-                    applyAutoIndent(s, insertPos);
-                }
-                applyHighlighting(s);
+        @Override
+        public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+        }
+
+        @Override
+        public void onTextChanged(CharSequence s, int start, int before, int count) {
+            insertPos = start;
+            insertLen = count;
+        }
+
+        @Override
+        public void afterTextChanged(Editable s) {
+            if (owner.isHighlighting || owner.isAutoIndenting) return;
+            if (insertLen == 1 && insertPos >= 0 && insertPos < s.length() && s.charAt(insertPos) == '\n') {
+                owner.applyAutoIndent(s, insertPos);
             }
-        });
+            owner.applyHighlighting(s);
+        }
     }
 
     public void setLanguage(String lang) {

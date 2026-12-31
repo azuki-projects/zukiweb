@@ -193,6 +193,18 @@ public class ScriptLabManager {
         toggle.setText(showPreview ? "LOGS" : "PREVIEW");
     }
 
+    public static final class SandboxWebChromeClient extends WebChromeClient {
+        private final ScriptLabManager owner;
+        public SandboxWebChromeClient(ScriptLabManager owner) { this.owner = owner; }
+        @Override
+        public boolean onConsoleMessage(ConsoleMessage cm) {
+            if (cm != null) {
+                owner.appendLog("[" + cm.messageLevel() + "] " + cm.message() + " (L" + cm.lineNumber() + ")");
+            }
+            return true;
+        }
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     private void runInSandbox() {
         buffers.put(currentLang, editor.getText().toString());
@@ -217,13 +229,7 @@ public class ScriptLabManager {
             ws.setAllowContentAccess(false);
             ws.setDomStorageEnabled(false);
             sandboxWebView.setBackgroundColor(context.getColor(R.color.zuki_bg));
-            sandboxWebView.setWebChromeClient(new WebChromeClient() {
-                @Override
-                public boolean onConsoleMessage(ConsoleMessage cm) {
-                    appendLog("[" + cm.messageLevel() + "] " + cm.message() + " (L" + cm.lineNumber() + ")");
-                    return true;
-                }
-            });
+            sandboxWebView.setWebChromeClient(new SandboxWebChromeClient(this));
             previewHost.addView(sandboxWebView, new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         }

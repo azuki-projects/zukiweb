@@ -130,263 +130,280 @@ public class BrowserManager {
         webView.setDownloadListener((url, userAgent, contentDisposition, mimetype, contentLength) ->
                 downloadManager.enqueueDownload(url, contentDisposition, mimetype, userAgent));
 
-        webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                try {
-                    if (request == null) return false;
-                    Uri uri = request.getUrl();
-                    if (uri == null) return false;
-                    String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
-                    if (scheme.equals("http") || scheme.equals("https") || scheme.equals("about")) {
-                        // Apply per-site JS toggle before navigating
-                        String host = uri.getHost();
-                        if (host != null) {
-                            view.getSettings().setJavaScriptEnabled(
-                                    storage.isJsEnabledForHost(host, settings.isJsEnabledDefault()));
-                        }
-                        return false;
-                    }
-                    if (scheme.equals("zuki")) {
-                        if ("home".equals(uri.getHost())) {
-                            loadUrl(tab, SettingsManager.BUILTIN_HOME);
-                        } else if ("search".equals(uri.getHost())) {
-                            String q = uri.getQueryParameter("q");
-                            if (q != null && callbacks != null) callbacks.onNavigateFromHome(q);
-                        }
-                        return true;
-                    }
-                    return true;
-                } catch (Throwable ignored) {
-                    return false;
-                }
-            }
-
-            @Override
-            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                try {
-                    if (request == null) return null;
-                    String url = request.getUrl() != null ? request.getUrl().toString() : "";
-                    boolean block = settings.isTrackingProtectionEnabled() && TrackingBlocker.isTracker(url);
-                    networkInspector.recordNativeRequest(request, block);
-                    if (block) {
-                        tab.blockedTrackers++;
-                        return new WebResourceResponse("text/plain", "utf-8",
-                                new ByteArrayInputStream(new byte[0]));
-                    }
-                } catch (Throwable ignored) {
-                }
-                return super.shouldInterceptRequest(view, request);
-            }
-
-            @Override
-            public void onPageStarted(WebView view, String url, Bitmap favicon) {
-                try {
-                    tab.url = url == null ? "" : url;
-                    tab.isLoading = true;
-                    tab.progress = 10;
-                    tab.blockedTrackers = 0;
-                    tab.sslHasError = false;
-                    tab.sslCertificate = view.getCertificate();
-                    if (callbacks != null) callbacks.onTabUpdated(tab);
-                } catch (Throwable ignored) {
-                }
-            }
-
-            @Override
-            public void onPageFinished(WebView view, String url) {
-                try {
-                    tab.isLoading = false;
-                    tab.progress = 100;
-                    if (url != null && !url.startsWith("data:")) {
-                        tab.url = url;
-                    }
-                    String title = view.getTitle();
-                    if (title != null && !title.isEmpty()) tab.title = title;
-                    tab.sslCertificate = view.getCertificate();
-                    try {
-                        historyManager.recordVisit(tab.title, tab.url, tab.isIncognito);
-                    } catch (Throwable ignored) {
-                    }
-
-                    // Inject safe network telemetry hook & optional force-dark CSS
-                    if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
-                        try {
-                            view.evaluateJavascript(NetworkInspector.getNetworkHookScript(), null);
-                            if (settings.isForceDarkWeb()) {
-                                injectDarkCss(view, true);
-                            }
-                        } catch (Throwable ignored) {
-                        }
-                    }
-                    if (callbacks != null) {
-                        callbacks.onTabUpdated(tab);
-                        callbacks.onPageFinished(tab, tab.url);
-                    }
-                } catch (Throwable ignored) {
-                }
-            }
-
-            @Override
-            public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
-                tab.sslHasError = true;
-                tab.sslCertificate = error != null ? error.getCertificate() : null;
-                if (!canShowDialog()) {
-                    if (handler != null) handler.cancel();
-                    return;
-                }
-                try {
-                    new AlertDialog.Builder(context)
-                            .setTitle("SSL Certificate Warning")
-                            .setMessage("This site's security certificate has an issue:\n" + (error != null ? error.getUrl() : "") +
-                                    "\n\nContinuing may expose your connection.")
-                            .setPositiveButton("Go Back (Safe)", (d, w) -> handler.cancel())
-                            .setNegativeButton("Proceed Anyway", (d, w) -> handler.proceed())
-                            .setCancelable(false)
-                            .show();
-                } catch (Throwable ignored) {
-                    if (handler != null) handler.cancel();
-                }
-                if (callbacks != null) callbacks.onTabUpdated(tab);
-            }
-        });
-
-        webView.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public void onProgressChanged(WebView view, int newProgress) {
-                tab.progress = newProgress;
-                tab.isLoading = newProgress < 100;
-                if (callbacks != null) callbacks.onTabUpdated(tab);
-            }
-
-            @Override
-            public void onReceivedTitle(WebView view, String title) {
-                if (title != null && !title.isEmpty()) {
-                    tab.title = title;
-                    if (callbacks != null) callbacks.onTabUpdated(tab);
-                }
-            }
-
-            @Override
-            public boolean onConsoleMessage(ConsoleMessage consoleMessage) {
-                if (consoleMessage == null) return false;
-                try {
-                    String msg = consoleMessage.message();
-                    if (msg != null && msg.startsWith("__ZUKI_NET__:")) {
-                        networkInspector.recordTelemetryJson(msg.substring("__ZUKI_NET__:".length()));
-                        return true;
-                    }
-                    consoleManager.recordConsoleMessage(consoleMessage);
-                } catch (Throwable ignored) {
-                }
-                return true;
-            }
-
-            @Override
-            public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
-                WebView.HitTestResult hit = view.getHitTestResult();
-                String extra = hit != null ? hit.getExtra() : null;
-                String currentHost = getHost(tab.url);
-                if (settings.isPopupBlockerEnabled() && !storage.arePopupsAllowedForHost(currentHost)) {
-                    Toast.makeText(context, "Pop-up blocked", Toast.LENGTH_SHORT).show();
-                    return false;
-                }
-                if (extra != null && callbacks != null) {
-                    callbacks.onOpenPopupRequested(extra);
-                    return true;
-                }
-                return false;
-            }
-
-            @Override
-            public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> filePathCallback, FileChooserParams fileChooserParams) {
-                if (callbacks != null) {
-                    callbacks.onOpenFileChooser(filePathCallback);
-                    return true;
-                }
-                return false;
-            }
-
-            @Override
-            public void onShowCustomView(View view, CustomViewCallback callback) {
-                if (callbacks != null) callbacks.onShowCustomView(view, callback);
-            }
-
-            @Override
-            public void onHideCustomView() {
-                if (callbacks != null) callbacks.onHideCustomView();
-            }
-
-            @Override
-            public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
-                if (!canShowDialog()) { result.cancel(); return true; }
-                new AlertDialog.Builder(context)
-                        .setTitle(getHost(url))
-                        .setMessage(message)
-                        .setPositiveButton("OK", (d, w) -> result.confirm())
-                        .setOnCancelListener(d -> result.cancel())
-                        .show();
-                return true;
-            }
-
-            @Override
-            public boolean onJsConfirm(WebView view, String url, String message, JsResult result) {
-                if (!canShowDialog()) { result.cancel(); return true; }
-                new AlertDialog.Builder(context)
-                        .setTitle(getHost(url))
-                        .setMessage(message)
-                        .setPositiveButton("OK", (d, w) -> result.confirm())
-                        .setNegativeButton("Cancel", (d, w) -> result.cancel())
-                        .setOnCancelListener(d -> result.cancel())
-                        .show();
-                return true;
-            }
-
-            @Override
-            public boolean onJsPrompt(WebView view, String url, String message, String defaultValue, JsPromptResult result) {
-                if (!canShowDialog()) { result.cancel(); return true; }
-                EditText input = new EditText(context);
-                input.setText(defaultValue);
-                input.setTextColor(context.getColor(R.color.zuki_text_primary));
-                input.setPadding(48, 32, 48, 32);
-                new AlertDialog.Builder(context)
-                        .setTitle(getHost(url))
-                        .setMessage(message)
-                        .setView(input)
-                        .setPositiveButton("OK", (d, w) -> result.confirm(input.getText().toString()))
-                        .setNegativeButton("Cancel", (d, w) -> result.cancel())
-                        .setOnCancelListener(d -> result.cancel())
-                        .show();
-                return true;
-            }
-
-            @Override
-            public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
-                if (!canShowDialog()) { callback.invoke(origin, false, false); return; }
-                new AlertDialog.Builder(context)
-                        .setTitle("Location Permission")
-                        .setMessage(origin + " wants to access your location.")
-                        .setPositiveButton("Allow", (d, w) -> callback.invoke(origin, true, false))
-                        .setNegativeButton("Deny", (d, w) -> callback.invoke(origin, false, false))
-                        .setCancelable(false)
-                        .show();
-            }
-
-            @Override
-            public void onPermissionRequest(PermissionRequest request) {
-                if (!canShowDialog()) { request.deny(); return; }
-                new AlertDialog.Builder(context)
-                        .setTitle("Website Permission")
-                        .setMessage(request.getOrigin() + " is requesting hardware/media access.")
-                        .setPositiveButton("Allow", (d, w) -> request.grant(request.getResources()))
-                        .setNegativeButton("Deny", (d, w) -> request.deny())
-                        .setCancelable(false)
-                        .show();
-            }
-        });
+        webView.setWebViewClient(new ZukiWebViewClient(this, tab));
+        webView.setWebChromeClient(new ZukiWebChromeClient(this, tab));
 
         loadUrl(tab, tab.url);
         return webView;
+    }
+
+    public static final class ZukiWebViewClient extends WebViewClient {
+        private final BrowserManager manager;
+        private final BrowserTab tab;
+
+        public ZukiWebViewClient(BrowserManager manager, BrowserTab tab) {
+            this.manager = manager;
+            this.tab = tab;
+        }
+
+        @Override
+        public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+            try {
+                if (request == null) return false;
+                Uri uri = request.getUrl();
+                if (uri == null) return false;
+                String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+                if (scheme.equals("http") || scheme.equals("https") || scheme.equals("about")) {
+                    String host = uri.getHost();
+                    if (host != null) {
+                        view.getSettings().setJavaScriptEnabled(
+                                manager.storage.isJsEnabledForHost(host, manager.settings.isJsEnabledDefault()));
+                    }
+                    return false;
+                }
+                if (scheme.equals("zuki")) {
+                    if ("home".equals(uri.getHost())) {
+                        manager.loadUrl(tab, SettingsManager.BUILTIN_HOME);
+                    } else if ("search".equals(uri.getHost())) {
+                        String q = uri.getQueryParameter("q");
+                        if (q != null && manager.callbacks != null) manager.callbacks.onNavigateFromHome(q);
+                    }
+                    return true;
+                }
+                return true;
+            } catch (Throwable ignored) {
+                return false;
+            }
+        }
+
+        @Override
+        public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+            try {
+                if (request == null) return null;
+                String url = request.getUrl() != null ? request.getUrl().toString() : "";
+                boolean block = manager.settings.isTrackingProtectionEnabled() && TrackingBlocker.isTracker(url);
+                manager.networkInspector.recordNativeRequest(request, block);
+                if (block) {
+                    tab.blockedTrackers++;
+                    return new WebResourceResponse("text/plain", "utf-8",
+                            new ByteArrayInputStream(new byte[0]));
+                }
+            } catch (Throwable ignored) {
+            }
+            return super.shouldInterceptRequest(view, request);
+        }
+
+        @Override
+        public void onPageStarted(WebView view, String url, Bitmap favicon) {
+            try {
+                tab.url = url == null ? "" : url;
+                tab.isLoading = true;
+                tab.progress = 10;
+                tab.blockedTrackers = 0;
+                tab.sslHasError = false;
+                tab.sslCertificate = view.getCertificate();
+                if (manager.callbacks != null) manager.callbacks.onTabUpdated(tab);
+            } catch (Throwable ignored) {
+            }
+        }
+
+        @Override
+        public void onPageFinished(WebView view, String url) {
+            try {
+                tab.isLoading = false;
+                tab.progress = 100;
+                if (url != null && !url.startsWith("data:")) {
+                    tab.url = url;
+                }
+                String title = view.getTitle();
+                if (title != null && !title.isEmpty()) tab.title = title;
+                tab.sslCertificate = view.getCertificate();
+                try {
+                    manager.historyManager.recordVisit(tab.title, tab.url, tab.isIncognito);
+                } catch (Throwable ignored) {
+                }
+
+                if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
+                    try {
+                        view.evaluateJavascript(NetworkInspector.getNetworkHookScript(), null);
+                        if (manager.settings.isForceDarkWeb()) {
+                            manager.injectDarkCss(view, true);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+                if (manager.callbacks != null) {
+                    manager.callbacks.onTabUpdated(tab);
+                    manager.callbacks.onPageFinished(tab, tab.url);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+
+        @Override
+        public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
+            tab.sslHasError = true;
+            tab.sslCertificate = error != null ? error.getCertificate() : null;
+            if (!manager.canShowDialog()) {
+                if (handler != null) handler.cancel();
+                return;
+            }
+            try {
+                new AlertDialog.Builder(manager.context)
+                        .setTitle("SSL Certificate Warning")
+                        .setMessage("This site's security certificate has an issue:\n" + (error != null ? error.getUrl() : "") +
+                                "\n\nContinuing may expose your connection.")
+                        .setPositiveButton("Go Back (Safe)", (d, w) -> handler.cancel())
+                        .setNegativeButton("Proceed Anyway", (d, w) -> handler.proceed())
+                        .setCancelable(false)
+                        .show();
+            } catch (Throwable ignored) {
+                if (handler != null) handler.cancel();
+            }
+            if (manager.callbacks != null) manager.callbacks.onTabUpdated(tab);
+        }
+    }
+
+    public static final class ZukiWebChromeClient extends WebChromeClient {
+        private final BrowserManager manager;
+        private final BrowserTab tab;
+
+        public ZukiWebChromeClient(BrowserManager manager, BrowserTab tab) {
+            this.manager = manager;
+            this.tab = tab;
+        }
+
+        @Override
+        public void onProgressChanged(WebView view, int newProgress) {
+            tab.progress = newProgress;
+            tab.isLoading = newProgress < 100;
+            if (manager.callbacks != null) manager.callbacks.onTabUpdated(tab);
+        }
+
+        @Override
+        public void onReceivedTitle(WebView view, String title) {
+            if (title != null && !title.isEmpty()) {
+                tab.title = title;
+                if (manager.callbacks != null) manager.callbacks.onTabUpdated(tab);
+            }
+        }
+
+        @Override
+        public boolean onConsoleMessage(ConsoleMessage consoleMessage) {
+            if (consoleMessage == null) return false;
+            try {
+                String msg = consoleMessage.message();
+                if (msg != null && msg.startsWith("__ZUKI_NET__:")) {
+                    manager.networkInspector.recordTelemetryJson(msg.substring("__ZUKI_NET__:".length()));
+                    return true;
+                }
+                manager.consoleManager.recordConsoleMessage(consoleMessage);
+            } catch (Throwable ignored) {
+            }
+            return true;
+        }
+
+        @Override
+        public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture, Message resultMsg) {
+            WebView.HitTestResult hit = view.getHitTestResult();
+            String extra = hit != null ? hit.getExtra() : null;
+            String currentHost = getHost(tab.url);
+            if (manager.settings.isPopupBlockerEnabled() && !manager.storage.arePopupsAllowedForHost(currentHost)) {
+                Toast.makeText(manager.context, "Pop-up blocked", Toast.LENGTH_SHORT).show();
+                return false;
+            }
+            if (extra != null && manager.callbacks != null) {
+                manager.callbacks.onOpenPopupRequested(extra);
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        public boolean onShowFileChooser(WebView webView, ValueCallback<Uri[]> filePathCallback, FileChooserParams fileChooserParams) {
+            if (manager.callbacks != null) {
+                manager.callbacks.onOpenFileChooser(filePathCallback);
+                return true;
+            }
+            return false;
+        }
+
+        @Override
+        public void onShowCustomView(View view, CustomViewCallback callback) {
+            if (manager.callbacks != null) manager.callbacks.onShowCustomView(view, callback);
+        }
+
+        @Override
+        public void onHideCustomView() {
+            if (manager.callbacks != null) manager.callbacks.onHideCustomView();
+        }
+
+        @Override
+        public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
+            if (!manager.canShowDialog()) { result.cancel(); return true; }
+            new AlertDialog.Builder(manager.context)
+                    .setTitle(getHost(url))
+                    .setMessage(message)
+                    .setPositiveButton("OK", (d, w) -> result.confirm())
+                    .setOnCancelListener(d -> result.cancel())
+                    .show();
+            return true;
+        }
+
+        @Override
+        public boolean onJsConfirm(WebView view, String url, String message, JsResult result) {
+            if (!manager.canShowDialog()) { result.cancel(); return true; }
+            new AlertDialog.Builder(manager.context)
+                    .setTitle(getHost(url))
+                    .setMessage(message)
+                    .setPositiveButton("OK", (d, w) -> result.confirm())
+                    .setNegativeButton("Cancel", (d, w) -> result.cancel())
+                    .setOnCancelListener(d -> result.cancel())
+                    .show();
+            return true;
+        }
+
+        @Override
+        public boolean onJsPrompt(WebView view, String url, String message, String defaultValue, JsPromptResult result) {
+            if (!manager.canShowDialog()) { result.cancel(); return true; }
+            EditText input = new EditText(manager.context);
+            input.setText(defaultValue);
+            input.setTextColor(manager.context.getColor(R.color.zuki_text_primary));
+            input.setPadding(48, 32, 48, 32);
+            new AlertDialog.Builder(manager.context)
+                    .setTitle(getHost(url))
+                    .setMessage(message)
+                    .setView(input)
+                    .setPositiveButton("OK", (d, w) -> result.confirm(input.getText().toString()))
+                    .setNegativeButton("Cancel", (d, w) -> result.cancel())
+                    .setOnCancelListener(d -> result.cancel())
+                    .show();
+            return true;
+        }
+
+        @Override
+        public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+            if (!manager.canShowDialog()) { callback.invoke(origin, false, false); return; }
+            new AlertDialog.Builder(manager.context)
+                    .setTitle("Location Permission")
+                    .setMessage(origin + " wants to access your location.")
+                    .setPositiveButton("Allow", (d, w) -> callback.invoke(origin, true, false))
+                    .setNegativeButton("Deny", (d, w) -> callback.invoke(origin, false, false))
+                    .setCancelable(false)
+                    .show();
+        }
+
+        @Override
+        public void onPermissionRequest(PermissionRequest request) {
+            if (!manager.canShowDialog()) { request.deny(); return; }
+            new AlertDialog.Builder(manager.context)
+                    .setTitle("Website Permission")
+                    .setMessage(request.getOrigin() + " is requesting hardware/media access.")
+                    .setPositiveButton("Allow", (d, w) -> request.grant(request.getResources()))
+                    .setNegativeButton("Deny", (d, w) -> request.deny())
+                    .setCancelable(false)
+                    .show();
+        }
     }
 
     private boolean canShowDialog() {

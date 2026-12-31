@@ -60,7 +60,12 @@ import java.util.List;
  * find-in-page, QR sharing, color picker, viewport simulator, isolated plugin
  * HTML panel overlay, DevTools workbench, Script Lab IDE, and secondary screens.
  */
-public class MainActivity extends AppCompatActivity {
+public class MainActivity extends AppCompatActivity implements
+        BrowserManager.BrowserCallbacks,
+        DeveloperTools.DevToolsActions,
+        PluginsPanelController.PluginPanelCallbacks,
+        ScriptLabManager.ScriptLabActions,
+        SecondaryPanelsController.Callbacks {
     private SettingsManager settings;
     private StorageManager storage;
     private BookmarkManager bookmarkManager;
@@ -154,85 +159,87 @@ public class MainActivity extends AppCompatActivity {
 
         browserManager = new BrowserManager(this, settings, historyManager, downloadManager,
                 cookieManager, consoleManager, networkInspector);
-        browserManager.setCallbacks(new BrowserManager.BrowserCallbacks() {
-            @Override public void onTabUpdated(BrowserTab tab) {
-                if (tab == tabManager.getCurrentTab()) syncChromeWithTab(tab);
-            }
-            @Override public void onPageFinished(BrowserTab tab, String url) {
-                if (tab == tabManager.getCurrentTab()) syncChromeWithTab(tab);
-            }
-            @Override public void onOpenFileChooser(ValueCallback<Uri[]> callback) {
-                if (pendingFileCallback != null) pendingFileCallback.onReceiveValue(null);
-                pendingFileCallback = callback;
-                fileChooserLauncher.launch(new String[]{"*/*"});
-            }
-            @Override public void onShowCustomView(View view, WebChromeClient.CustomViewCallback callback) {
-                showFullscreenVideo(view, callback);
-            }
-            @Override public void onHideCustomView() {
-                hideFullscreenVideo();
-            }
-            @Override public void onOpenPopupRequested(String url) {
-                createAndShowTab(url, false);
-            }
-            @Override public void onNavigateFromHome(String urlOrQuery) {
-                browserManager.loadUrl(tabManager.getCurrentTab(), urlOrQuery);
-            }
-        });
+        browserManager.setCallbacks(this);
 
         devTools = new DeveloperTools(this, tabManager, browserManager, consoleManager,
-                networkInspector, cookieManager, downloadManager, settings,
-                new DeveloperTools.DevToolsActions() {
-                    @Override public void onCloseDevTools() { closeOverlayPanel(); }
-                    @Override public void onActivateColorPicker() { closeOverlayPanel(); startColorPicker(); }
-                    @Override public void onSetViewportPreset(String label, int wDp, int hDp) { applyViewportPreset(label, wDp, hDp); }
-                    @Override public void onOpenScriptLab() { openScriptLabPanel(); }
-                    @Override public void onReloadActiveTab() { reloadCurrentTab(); }
-                });
+                networkInspector, cookieManager, downloadManager, settings, this);
 
-        pluginsController = new PluginsPanelController(this, pluginManager, downloadManager,
-                new PluginsPanelController.PluginPanelCallbacks() {
-                    @Override public void onClosePlugins() { closeOverlayPanel(); }
-                    @Override public void onOpenPluginPanel(PluginManifest m) { launchPluginPanel(m); }
-                    @Override public void onRequestImportZip() { pluginZipLauncher.launch(new String[]{"application/zip", "application/octet-stream", "*/*"}); }
-                    @Override public void onOpenPluginWizard() { scriptLab.showPluginWizard(); }
-                });
+        pluginsController = new PluginsPanelController(this, pluginManager, downloadManager, this);
 
-        scriptLab = new ScriptLabManager(this, pluginManager, consoleManager, tabManager, downloadManager,
-                new ScriptLabManager.ScriptLabActions() {
-                    @Override public void onCloseScriptLab() { closeOverlayPanel(); }
-                    @Override public void onRequestImportScript() { scriptImportLauncher.launch(new String[]{"text/*", "application/json", "*/*"}); }
-                    @Override public void onPluginCreated(PluginManifest m) { openPluginsPanel(); }
-                });
+        scriptLab = new ScriptLabManager(this, pluginManager, consoleManager, tabManager, downloadManager, this);
 
         secondaryPanels = new SecondaryPanelsController(this, tabManager, bookmarkManager, historyManager,
-                downloadManager, cookieManager, settings, new SecondaryPanelsController.Callbacks() {
-                    @Override public void onClosePanel() { closeOverlayPanel(); }
-                    @Override public void onOpenUrl(String url) {
-                        closeOverlayPanel();
-                        browserManager.loadUrl(tabManager.getCurrentTab(), url);
-                    }
-                    @Override public void onNewTab(String url, boolean incognito) {
-                        closeOverlayPanel();
-                        createAndShowTab(url, incognito);
-                    }
-                    @Override public void onTabSelected(String tabId) {
-                        tabManager.switchTo(tabId);
-                        attachActiveTabWebView();
-                        closeOverlayPanel();
-                    }
-                    @Override public void onTabsChanged() {
-                        attachActiveTabWebView();
-                        updateTabCount();
-                    }
-                    @Override public void onToolbarSettingsChanged() { applyToolbarPreferences(); }
-                    @Override public void onClearBrowsingData() {
-                        historyManager.clearAll();
-                        cookieManager.clearAllCookies();
-                        browserManager.clearCache(tabManager.getCurrentTab());
-                        toast("Browsing data cleared");
-                    }
-                });
+                downloadManager, cookieManager, settings, this);
+    }
+
+    // --- BrowserManager.BrowserCallbacks ---
+    @Override public void onTabUpdated(BrowserTab tab) {
+        if (tab == tabManager.getCurrentTab()) syncChromeWithTab(tab);
+    }
+    @Override public void onPageFinished(BrowserTab tab, String url) {
+        if (tab == tabManager.getCurrentTab()) syncChromeWithTab(tab);
+    }
+    @Override public void onOpenFileChooser(ValueCallback<Uri[]> callback) {
+        if (pendingFileCallback != null) pendingFileCallback.onReceiveValue(null);
+        pendingFileCallback = callback;
+        fileChooserLauncher.launch(new String[]{"*/*"});
+    }
+    @Override public void onShowCustomView(View view, WebChromeClient.CustomViewCallback callback) {
+        showFullscreenVideo(view, callback);
+    }
+    @Override public void onHideCustomView() {
+        hideFullscreenVideo();
+    }
+    @Override public void onOpenPopupRequested(String url) {
+        createAndShowTab(url, false);
+    }
+    @Override public void onNavigateFromHome(String urlOrQuery) {
+        browserManager.loadUrl(tabManager.getCurrentTab(), urlOrQuery);
+    }
+
+    // --- DeveloperTools.DevToolsActions ---
+    @Override public void onCloseDevTools() { closeOverlayPanel(); }
+    @Override public void onActivateColorPicker() { closeOverlayPanel(); startColorPicker(); }
+    @Override public void onSetViewportPreset(String label, int wDp, int hDp) { applyViewportPreset(label, wDp, hDp); }
+    @Override public void onOpenScriptLab() { openScriptLabPanel(); }
+    @Override public void onReloadActiveTab() { reloadCurrentTab(); }
+
+    // --- PluginsPanelController.PluginPanelCallbacks ---
+    @Override public void onClosePlugins() { closeOverlayPanel(); }
+    @Override public void onOpenPluginPanel(PluginManifest m) { launchPluginPanel(m); }
+    @Override public void onRequestImportZip() { pluginZipLauncher.launch(new String[]{"application/zip", "application/octet-stream", "*/*"}); }
+    @Override public void onOpenPluginWizard() { scriptLab.showPluginWizard(); }
+
+    // --- ScriptLabManager.ScriptLabActions ---
+    @Override public void onCloseScriptLab() { closeOverlayPanel(); }
+    @Override public void onRequestImportScript() { scriptImportLauncher.launch(new String[]{"text/*", "application/json", "*/*"}); }
+    @Override public void onPluginCreated(PluginManifest m) { openPluginsPanel(); }
+
+    // --- SecondaryPanelsController.Callbacks ---
+    @Override public void onClosePanel() { closeOverlayPanel(); }
+    @Override public void onOpenUrl(String url) {
+        closeOverlayPanel();
+        browserManager.loadUrl(tabManager.getCurrentTab(), url);
+    }
+    @Override public void onNewTab(String url, boolean incognito) {
+        closeOverlayPanel();
+        createAndShowTab(url, incognito);
+    }
+    @Override public void onTabSelected(String tabId) {
+        tabManager.switchTo(tabId);
+        attachActiveTabWebView();
+        closeOverlayPanel();
+    }
+    @Override public void onTabsChanged() {
+        attachActiveTabWebView();
+        updateTabCount();
+    }
+    @Override public void onToolbarSettingsChanged() { applyToolbarPreferences(); }
+    @Override public void onClearBrowsingData() {
+        historyManager.clearAll();
+        cookieManager.clearAllCookies();
+        browserManager.clearCache(tabManager.getCurrentTab());
+        toast("Browsing data cleared");
     }
 
     private void initActivityResultLaunchers() {
@@ -310,21 +317,7 @@ public class MainActivity extends AppCompatActivity {
             return false;
         });
 
-        addressInput.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override public void afterTextChanged(Editable s) {
-                if (!addressInput.hasFocus()) return;
-                String q = s.toString().trim();
-                if (q.length() < 2) return;
-                lastSuggestions = historyManager.getAutocompleteSuggestions(q);
-                List<String> display = new ArrayList<>();
-                for (String[] pair : lastSuggestions) display.add(pair[0] + " — " + pair[1]);
-                ArrayAdapter<String> adapter = new ArrayAdapter<>(MainActivity.this,
-                        android.R.layout.simple_dropdown_item_1line, display);
-                addressInput.setAdapter(adapter);
-            }
-        });
+        addressInput.addTextChangedListener(new AddressTextWatcher(this));
 
         addressInput.setOnItemClickListener((parent, view, position, id) -> {
             if (position >= 0 && position < lastSuggestions.size()) {
@@ -366,14 +359,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupFindInPage() {
-        findInput.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override public void afterTextChanged(Editable s) {
-                BrowserTab t = tabManager.getCurrentTab();
-                if (t != null && t.webView != null) t.webView.findAllAsync(s.toString());
-            }
-        });
+        findInput.addTextChangedListener(new FindTextWatcher(this));
         findViewById(R.id.btn_find_next).setOnClickListener(v -> {
             BrowserTab t = tabManager.getCurrentTab();
             if (t != null && t.webView != null) t.webView.findNext(true);
@@ -419,30 +405,79 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupBackHandler() {
-        getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
-            @Override
-            public void handleOnBackPressed() {
-                if (customVideoView != null) {
-                    hideFullscreenVideo();
-                } else if (pluginPanelScrim.getVisibility() == View.VISIBLE) {
-                    closePluginPanel();
-                } else if (panelOpen) {
-                    closeOverlayPanel();
-                } else if (findBar.getVisibility() == View.VISIBLE) {
-                    findBar.setVisibility(View.GONE);
-                } else if (colorPickerBar.getVisibility() == View.VISIBLE) {
-                    colorPickerBar.setVisibility(View.GONE);
-                    colorPickerOverlay.setVisibility(View.GONE);
+        getOnBackPressedDispatcher().addCallback(this, new ZukiBackCallback(this));
+    }
+
+    public static final class AddressTextWatcher implements TextWatcher {
+        private final MainActivity host;
+        public AddressTextWatcher(MainActivity host) { this.host = host; }
+        @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+        @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+        @Override public void afterTextChanged(Editable s) {
+            if (host.addressInput == null || !host.addressInput.hasFocus()) return;
+            String q = s.toString().trim();
+            if (q.length() < 2) return;
+            host.lastSuggestions = host.historyManager.getAutocompleteSuggestions(q);
+            List<String> display = new ArrayList<>();
+            for (String[] pair : host.lastSuggestions) display.add(pair[0] + " — " + pair[1]);
+            ArrayAdapter<String> adapter = new ArrayAdapter<>(host,
+                    android.R.layout.simple_dropdown_item_1line, display);
+            host.addressInput.setAdapter(adapter);
+        }
+    }
+
+    public static final class FindTextWatcher implements TextWatcher {
+        private final MainActivity host;
+        public FindTextWatcher(MainActivity host) { this.host = host; }
+        @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+        @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
+        @Override public void afterTextChanged(Editable s) {
+            BrowserTab t = host.tabManager.getCurrentTab();
+            if (t != null && t.webView != null) t.webView.findAllAsync(s.toString());
+        }
+    }
+
+    public static final class ZukiBackCallback extends OnBackPressedCallback {
+        private final MainActivity host;
+        public ZukiBackCallback(MainActivity host) {
+            super(true);
+            this.host = host;
+        }
+        @Override
+        public void handleOnBackPressed() {
+            if (host.customVideoView != null) {
+                host.hideFullscreenVideo();
+            } else if (host.pluginPanelScrim.getVisibility() == View.VISIBLE) {
+                host.closePluginPanel();
+            } else if (host.panelOpen) {
+                host.closeOverlayPanel();
+            } else if (host.findBar.getVisibility() == View.VISIBLE) {
+                host.findBar.setVisibility(View.GONE);
+            } else if (host.colorPickerBar.getVisibility() == View.VISIBLE) {
+                host.colorPickerBar.setVisibility(View.GONE);
+                host.colorPickerOverlay.setVisibility(View.GONE);
+            } else {
+                BrowserTab t = host.tabManager.getCurrentTab();
+                if (t != null && t.webView != null && t.webView.canGoBack()) {
+                    t.webView.goBack();
                 } else {
-                    BrowserTab t = tabManager.getCurrentTab();
-                    if (t != null && t.webView != null && t.webView.canGoBack()) {
-                        t.webView.goBack();
-                    } else {
-                        finish();
-                    }
+                    host.finish();
                 }
             }
-        });
+        }
+    }
+
+    public static final class PluginBridge implements PluginAPI.HostBridgeActions {
+        private final MainActivity host;
+        public PluginBridge(MainActivity host) { this.host = host; }
+        @Override public void onReloadActiveTab() { host.reloadCurrentTab(); }
+        @Override public void onGoBackActiveTab() { host.goBackCurrent(); }
+        @Override public void onGoForwardActiveTab() { host.goForwardCurrent(); }
+        @Override public void onCreateTab(String url) { host.createAndShowTab(url, false); host.closePluginPanel(); host.closeOverlayPanel(); }
+        @Override public void onCloseTab(String tabId) { host.tabManager.closeTab(tabId); host.attachActiveTabWebView(); }
+        @Override public void onOpenHtmlPanel(String title, String html) { host.showDynamicPluginHtml(title, html); }
+        @Override public void onClosePanel() { host.closePluginPanel(); }
+        @Override public void onOpenDevToolsInspect() { host.closePluginPanel(); host.openDevToolsPanel("elements"); }
     }
 
     private void createAndShowTab(String url, boolean incognito) {
@@ -918,16 +953,7 @@ public class MainActivity extends AppCompatActivity {
         pWeb.setBackgroundColor(getColor(R.color.zuki_bg));
 
         PluginAPI api = new PluginAPI(this, manifest, pluginManager.getPermissionManager(),
-                tabManager, consoleManager, cookieManager, new PluginAPI.HostBridgeActions() {
-                    @Override public void onReloadActiveTab() { reloadCurrentTab(); }
-                    @Override public void onGoBackActiveTab() { goBackCurrent(); }
-                    @Override public void onGoForwardActiveTab() { goForwardCurrent(); }
-                    @Override public void onCreateTab(String url) { createAndShowTab(url, false); closePluginPanel(); closeOverlayPanel(); }
-                    @Override public void onCloseTab(String tabId) { tabManager.closeTab(tabId); attachActiveTabWebView(); }
-                    @Override public void onOpenHtmlPanel(String title, String html) { showDynamicPluginHtml(title, html); }
-                    @Override public void onClosePanel() { closePluginPanel(); }
-                    @Override public void onOpenDevToolsInspect() { closePluginPanel(); openDevToolsPanel("elements"); }
-                });
+                tabManager, consoleManager, cookieManager, new PluginBridge(this));
 
         pWeb.addJavascriptInterface(api, "_ZukiBridge");
         String sdk = "<script>" + api.buildSdkScript() + "</script>";
