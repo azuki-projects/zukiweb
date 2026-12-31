@@ -43,7 +43,7 @@ public class PluginAiPrompt {
                 "   - await Zuki.ui.showNotification(message)\n" +
                 "   - await Zuki.ui.openPanel(html) / closePanel()\n" +
                 "   - await Zuki.storage.get(key) / set(key, value) / remove(key)\n" +
-                "   - await Zuki.session.exportFullJson() -> pure JSON array string [{domain, expirationDate?, hostOnly, httpOnly, name, path, sameSite, secure, session, storeId, value, id}]\n" +
+                "   - await Zuki.session.exportFullJson() -> pure JSON array string [{name, value, domain, expirationDate?, hostOnly, httpOnly, path, sameSite, secure, session, storeId, id}]\n" +
                 "   - await Zuki.session.importFullJson(jsonArrayString) -> imports cookies from []\n" +
                 "   - await Zuki.devtools.log(message) / inspect()\n" +
                 "   - await Zuki.clipboard.copy(text)\n\n" +

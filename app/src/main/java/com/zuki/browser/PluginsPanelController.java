@@ -124,11 +124,9 @@ public class PluginsPanelController {
         filterSection.setVisibility(showMarketplace ? View.VISIBLE : View.GONE);
         Button tabInstalled = rootView.findViewById(R.id.btn_tab_installed);
         Button tabMarket = rootView.findViewById(R.id.btn_tab_marketplace);
-        tabInstalled.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                context.getColor(showMarketplace ? R.color.zuki_surface_elevated : R.color.zuki_accent)));
+        tabInstalled.setBackgroundResource(showMarketplace ? R.drawable.bg_btn_chip : R.drawable.bg_btn_primary);
         tabInstalled.setTextColor(context.getColor(showMarketplace ? R.color.zuki_text_primary : R.color.zuki_accent_text));
-        tabMarket.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
-                context.getColor(showMarketplace ? R.color.zuki_accent : R.color.zuki_surface_elevated)));
+        tabMarket.setBackgroundResource(showMarketplace ? R.drawable.bg_btn_primary : R.drawable.bg_btn_chip);
         tabMarket.setTextColor(context.getColor(showMarketplace ? R.color.zuki_accent_text : R.color.zuki_text_primary));
         refreshList();
     }

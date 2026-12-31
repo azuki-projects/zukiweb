@@ -296,18 +296,18 @@
                 android:visibility="gone" />
 
             <!-- Floating DevTools Button -->
-            <com.google.android.material.floatingactionbutton.FloatingActionButton
+            <ImageButton
                 android:id="@+id/fab_devtools"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
                 android:layout_gravity="bottom|end"
                 android:layout_margin="16dp"
+                android:background="@drawable/bg_fab"
                 android:contentDescription="@string/cd_devtools"
+                android:elevation="6dp"
+                android:padding="15dp"
+                android:scaleType="centerInside"
                 android:src="@drawable/ic_code"
-                app:backgroundTint="@color/zuki_surface_elevated"
-                app:borderWidth="1.5dp"
-                app:elevation="6dp"
-                app:fabSize="normal"
                 app:tint="@color/zuki_accent" />
 
             <!-- Fullscreen Exit Pill -->

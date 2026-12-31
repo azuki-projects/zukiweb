@@ -153,6 +153,10 @@ public class ZukiBrowserUnitTest {
 
         org.json.JSONArray arr = new org.json.JSONArray(exported);
         if (arr.length() > 0) {
+            int nameIdx = exported.indexOf("\"name\"");
+            int valueIdx = exported.indexOf("\"value\"");
+            int domainIdx = exported.indexOf("\"domain\"");
+            assertTrue(nameIdx >= 0 && nameIdx < valueIdx && valueIdx < domainIdx);
             org.json.JSONObject obj = arr.getJSONObject(0);
             assertEquals("sid", obj.getString("name"));
             assertEquals("xyz123", obj.getString("value"));
@@ -176,5 +180,17 @@ public class ZukiBrowserUnitTest {
         } catch (Exception e) {
             // org.json.JSONException is also expected for non-array JSON
         }
+    }
+
+    @Test
+    public void mainActivity_launchesWithoutCrash() {
+        MainActivity activity = org.robolectric.Robolectric.buildActivity(MainActivity.class)
+                .create()
+                .start()
+                .resume()
+                .get();
+        assertNotNull(activity.findViewById(R.id.btn_menu));
+        assertNotNull(activity.findViewById(R.id.fab_devtools));
+        assertNotNull(activity.findViewById(R.id.address_input));
     }
 }

@@ -66,15 +66,8 @@ android {
 }
 
 dependencies {
-  implementation(libs.androidx.core)
   implementation(libs.androidx.appcompat)
-  implementation(libs.google.material)
-  implementation(libs.androidx.activity)
-  implementation(libs.androidx.constraintlayout)
   implementation(libs.androidx.recyclerview)
-  implementation(libs.androidx.cardview)
-  implementation(libs.androidx.swiperefreshlayout)
-  implementation(libs.androidx.webkit)
 
   testImplementation(libs.junit)
   testImplementation(libs.androidx.test.core)

@@ -30,9 +30,12 @@ import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.ImageView;
+import android.app.Dialog;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.view.LayoutInflater;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -44,10 +47,6 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
-
-import com.google.android.material.bottomsheet.BottomSheetBehavior;
-import com.google.android.material.bottomsheet.BottomSheetDialog;
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -89,7 +88,7 @@ public class MainActivity extends AppCompatActivity {
     private ImageButton btnReload;
     private TextView txtTabCount;
     private ProgressBar progressBar;
-    private FloatingActionButton fabDevTools;
+    private ImageButton fabDevTools;
     private View topBar;
     private View bottomBar;
     private View bottomDivider;
@@ -439,8 +438,12 @@ public class MainActivity extends AppCompatActivity {
     private void createAndShowTab(String url, boolean incognito) {
         BrowserTab tab = new BrowserTab(url, incognito, settings.isDesktopDefault(), settings.getDefaultZoom());
         browserManager.createWebViewForTab(tab);
-        tab.webView.setFindListener((active, count, done) ->
-                findCount.setText(count == 0 ? "0/0" : (active + 1) + "/" + count));
+        if (tab.webView != null) {
+            tab.webView.setFindListener((active, count, done) ->
+                    findCount.setText(count == 0 ? "0/0" : (active + 1) + "/" + count));
+        } else {
+            toast("Android System WebView unavailable");
+        }
         tabManager.addTab(tab, true);
         attachActiveTabWebView();
     }
@@ -488,11 +491,10 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showOverflowMenu(View anchor) {
+        if (isFinishing() || isDestroyed()) return;
         BrowserTab tab = tabManager.getCurrentTab();
-        BottomSheetDialog sheet = new BottomSheetDialog(this);
         View root = LayoutInflater.from(this).inflate(R.layout.dialog_overflow_menu, null, false);
-        sheet.setContentView(root);
-        styleBottomSheetTransparent(sheet);
+        Dialog sheet = createBottomSheetDialog(root);
 
         boolean isBm = tab != null && bookmarkManager.isBookmarked(tab.url);
         ImageButton quickBookmark = root.findViewById(R.id.menu_quick_bookmark);
@@ -585,7 +587,6 @@ public class MainActivity extends AppCompatActivity {
         });
 
         sheet.show();
-        expandBottomSheet(sheet);
     }
 
     private void addMenuRow(LinearLayout parent, int iconRes, String label, String badge,
@@ -642,11 +643,10 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showCookiesJsonSheet() {
+        if (isFinishing() || isDestroyed()) return;
         BrowserTab tab = tabManager.getCurrentTab();
-        BottomSheetDialog sheet = new BottomSheetDialog(this);
         View root = LayoutInflater.from(this).inflate(R.layout.dialog_cookies_json, null, false);
-        sheet.setContentView(root);
-        styleBottomSheetTransparent(sheet);
+        Dialog sheet = createBottomSheetDialog(root);
 
         ScrollView scrollBox = root.findViewById(R.id.cookies_scroll_box);
         int targetHeight = Math.round(getResources().getDisplayMetrics().heightPixels * 0.52f);
@@ -695,10 +695,10 @@ public class MainActivity extends AppCompatActivity {
         });
 
         sheet.show();
-        expandBottomSheet(sheet);
     }
 
     private void showAiPluginPromptDialog() {
+        if (isFinishing() || isDestroyed()) return;
         String prompt = PluginAiPrompt.getPromptText();
         ScrollView sv = new ScrollView(this);
         TextView tv = new TextView(this);
@@ -717,23 +717,19 @@ public class MainActivity extends AppCompatActivity {
                 .show();
     }
 
-    private void styleBottomSheetTransparent(BottomSheetDialog sheet) {
-        sheet.setOnShowListener(d -> {
-            FrameLayout bottomSheet = sheet.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-            if (bottomSheet != null) {
-                bottomSheet.setBackground(new ColorDrawable(Color.TRANSPARENT));
-            }
-        });
-    }
-
-    private void expandBottomSheet(BottomSheetDialog sheet) {
-        FrameLayout bottomSheet = sheet.findViewById(com.google.android.material.R.id.design_bottom_sheet);
-        if (bottomSheet != null) {
-            bottomSheet.setBackground(new ColorDrawable(Color.TRANSPARENT));
-            BottomSheetBehavior<FrameLayout> behavior = BottomSheetBehavior.from(bottomSheet);
-            behavior.setSkipCollapsed(true);
-            behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+    private Dialog createBottomSheetDialog(View content) {
+        Dialog dialog = new Dialog(this, R.style.ZukiBottomSheetDialogTheme);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        dialog.setContentView(content);
+        dialog.setCanceledOnTouchOutside(true);
+        Window w = dialog.getWindow();
+        if (w != null) {
+            w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            w.setGravity(Gravity.BOTTOM);
+            w.setLayout(WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.WRAP_CONTENT);
+            w.setWindowAnimations(android.R.style.Animation_InputMethod);
         }
+        return dialog;
     }
 
     private int dp(int v) {

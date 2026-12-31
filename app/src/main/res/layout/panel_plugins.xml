@@ -31,9 +31,9 @@
             android:layout_width="wrap_content"
             android:layout_height="40dp"
             android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_btn_chip_accent"
             android:text="AI Prompt"
-            android:textColor="@color/zuki_accent"
-            app:strokeColor="@color/zuki_accent" />
+            android:textColor="@color/zuki_accent" />
 
         <Button
             android:id="@+id/btn_import_plugin_zip"
@@ -84,9 +84,9 @@
             style="@style/ZukiChipButton"
             android:layout_width="wrap_content"
             android:layout_height="42dp"
+            android:background="@drawable/bg_btn_chip_secondary"
             android:text="+ New"
-            android:textColor="@color/zuki_secondary"
-            app:strokeColor="@color/zuki_secondary" />
+            android:textColor="@color/zuki_secondary" />
     </LinearLayout>
 
     <!-- Search + Category Filter -->

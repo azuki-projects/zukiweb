@@ -1,11 +1,13 @@
 package com.zuki.browser;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.net.Uri;
 import android.net.http.SslError;
+import android.os.Build;
 import android.os.Message;
 import android.view.View;
 import android.webkit.ConsoleMessage;
@@ -91,7 +93,13 @@ public class BrowserManager {
 
     @SuppressLint("SetJavaScriptEnabled")
     public WebView createWebViewForTab(BrowserTab tab) {
-        WebView webView = new WebView(context);
+        WebView webView;
+        try {
+            webView = new WebView(context);
+        } catch (Throwable e) {
+            tab.webView = null;
+            return null;
+        }
         tab.webView = webView;
 
         WebSettings ws = webView.getSettings();
@@ -111,7 +119,9 @@ public class BrowserManager {
         ws.setSupportMultipleWindows(true);
         ws.setMediaPlaybackRequiresUserGesture(true);
         ws.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
-        ws.setSafeBrowsingEnabled(true);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            ws.setSafeBrowsingEnabled(true);
+        }
 
         cookieManager.configureForWebView(webView, !tab.isIncognito && settings.areThirdPartyCookiesEnabled());
         applyUserAgent(tab);
@@ -200,6 +210,10 @@ public class BrowserManager {
             public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
                 tab.sslHasError = true;
                 tab.sslCertificate = error.getCertificate();
+                if (!canShowDialog()) {
+                    handler.cancel();
+                    return;
+                }
                 new AlertDialog.Builder(context)
                         .setTitle("SSL Certificate Warning")
                         .setMessage("This site's security certificate has an issue:\n" + error.getUrl() +
@@ -276,6 +290,7 @@ public class BrowserManager {
 
             @Override
             public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
+                if (!canShowDialog()) { result.cancel(); return true; }
                 new AlertDialog.Builder(context)
                         .setTitle(getHost(url))
                         .setMessage(message)
@@ -287,6 +302,7 @@ public class BrowserManager {
 
             @Override
             public boolean onJsConfirm(WebView view, String url, String message, JsResult result) {
+                if (!canShowDialog()) { result.cancel(); return true; }
                 new AlertDialog.Builder(context)
                         .setTitle(getHost(url))
                         .setMessage(message)
@@ -299,6 +315,7 @@ public class BrowserManager {
 
             @Override
             public boolean onJsPrompt(WebView view, String url, String message, String defaultValue, JsPromptResult result) {
+                if (!canShowDialog()) { result.cancel(); return true; }
                 EditText input = new EditText(context);
                 input.setText(defaultValue);
                 input.setTextColor(context.getColor(R.color.zuki_text_primary));
@@ -316,6 +333,7 @@ public class BrowserManager {
 
             @Override
             public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
+                if (!canShowDialog()) { callback.invoke(origin, false, false); return; }
                 new AlertDialog.Builder(context)
                         .setTitle("Location Permission")
                         .setMessage(origin + " wants to access your location.")
@@ -327,6 +345,7 @@ public class BrowserManager {
 
             @Override
             public void onPermissionRequest(PermissionRequest request) {
+                if (!canShowDialog()) { request.deny(); return; }
                 new AlertDialog.Builder(context)
                         .setTitle("Website Permission")
                         .setMessage(request.getOrigin() + " is requesting hardware/media access.")
@@ -339,6 +358,14 @@ public class BrowserManager {
 
         loadUrl(tab, tab.url);
         return webView;
+    }
+
+    private boolean canShowDialog() {
+        if (context instanceof Activity) {
+            Activity a = (Activity) context;
+            return !a.isFinishing() && !a.isDestroyed();
+        }
+        return false;
     }
 
     public void applyUserAgent(BrowserTab tab) {

@@ -75,8 +75,8 @@
             android:layout_width="0dp"
             android:layout_height="48dp"
             android:layout_weight="1"
+            android:background="@drawable/bg_btn_chip_secondary"
             android:text="Private Tab"
-            android:textColor="@color/zuki_secondary"
-            app:strokeColor="@color/zuki_secondary" />
+            android:textColor="@color/zuki_secondary" />
     </LinearLayout>
 </LinearLayout>

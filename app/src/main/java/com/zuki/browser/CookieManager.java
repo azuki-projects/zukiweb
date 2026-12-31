@@ -48,18 +48,32 @@ public class CookieManager {
     }
 
     public CookieManager() {
-        this.systemCookies = android.webkit.CookieManager.getInstance();
-        this.systemCookies.setAcceptCookie(true);
+        android.webkit.CookieManager mgr = null;
+        try {
+            mgr = android.webkit.CookieManager.getInstance();
+            mgr.setAcceptCookie(true);
+        } catch (Throwable ignored) {
+        }
+        this.systemCookies = mgr;
     }
 
     public void configureForWebView(WebView webView, boolean acceptThirdParty) {
-        systemCookies.setAcceptThirdPartyCookies(webView, acceptThirdParty);
+        if (systemCookies == null || webView == null) return;
+        try {
+            systemCookies.setAcceptThirdPartyCookies(webView, acceptThirdParty);
+        } catch (Throwable ignored) {
+        }
     }
 
     public List<CookieEntry> getCookiesForUrl(String url) {
         List<CookieEntry> list = new ArrayList<>();
-        if (url == null || url.isEmpty() || url.startsWith("zuki://")) return list;
-        String raw = systemCookies.getCookie(url);
+        if (systemCookies == null || url == null || url.isEmpty() || url.startsWith("zuki://")) return list;
+        String raw;
+        try {
+            raw = systemCookies.getCookie(url);
+        } catch (Throwable e) {
+            return list;
+        }
         if (raw == null || raw.trim().isEmpty()) return list;
         String[] parts = raw.split(";");
         for (String part : parts) {
@@ -76,18 +90,25 @@ public class CookieManager {
     }
 
     public String getRawCookieHeader(String url) {
-        if (url == null || url.isEmpty()) return "";
-        String raw = systemCookies.getCookie(url);
-        return raw == null ? "" : raw;
+        if (systemCookies == null || url == null || url.isEmpty()) return "";
+        try {
+            String raw = systemCookies.getCookie(url);
+            return raw == null ? "" : raw;
+        } catch (Throwable e) {
+            return "";
+        }
     }
 
     public void setCookie(String url, String name, String value) {
-        if (url == null || name == null || name.trim().isEmpty()) return;
+        if (systemCookies == null || url == null || name == null || name.trim().isEmpty()) return;
         String safeName = sanitizeToken(name.trim());
         String safeValue = sanitizeValue(value == null ? "" : value);
         if (safeName.isEmpty()) return;
-        systemCookies.setCookie(url, safeName + "=" + safeValue + "; Path=/");
-        systemCookies.flush();
+        try {
+            systemCookies.setCookie(url, safeName + "=" + safeValue + "; Path=/");
+            systemCookies.flush();
+        } catch (Throwable ignored) {
+        }
     }
 
     public void setCookieWithAttributes(String url, String name, String value,
@@ -131,8 +152,13 @@ public class CookieManager {
             header.append("; Expires=").append(fmt.format(new Date(expMs)));
         }
 
-        systemCookies.setCookie(url, header.toString());
-        systemCookies.flush();
+        if (systemCookies != null) {
+            try {
+                systemCookies.setCookie(url, header.toString());
+                systemCookies.flush();
+            } catch (Throwable ignored) {
+            }
+        }
 
         CookieMeta meta = new CookieMeta();
         meta.domain = safeDomain.isEmpty() ? host : safeDomain;
@@ -151,9 +177,14 @@ public class CookieManager {
         if (url == null || name == null) return;
         String host = BrowserManager.getHost(url).toLowerCase(Locale.ROOT);
         String safeName = sanitizeToken(name.trim());
-        systemCookies.setCookie(url, safeName + "=; Max-Age=0; Path=/");
+        if (systemCookies != null) {
+            try {
+                systemCookies.setCookie(url, safeName + "=; Max-Age=0; Path=/");
+                systemCookies.flush();
+            } catch (Throwable ignored) {
+            }
+        }
         metadataCache.remove(metaKey(host, safeName));
-        systemCookies.flush();
     }
 
     public void clearCookiesForUrl(String url) {
@@ -164,59 +195,71 @@ public class CookieManager {
 
     public void clearAllCookies() {
         metadataCache.clear();
-        systemCookies.removeAllCookies(null);
-        systemCookies.flush();
+        if (systemCookies != null) {
+            try {
+                systemCookies.removeAllCookies(null);
+                systemCookies.flush();
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     /**
-     * Exports cookies for the given URL strictly as a JSON array [] with full standard attributes
-     * and zero wrapper object or extra text.
+     * Exports cookies for the given URL strictly as a JSON array [] with name & value FIRST
+     * followed by full standard attributes (domain, expirationDate, hostOnly, httpOnly,
+     * path, sameSite, secure, session, storeId, id) and zero wrapper object or extra text.
      */
     public String exportCookiesArrayJson(String url) {
-        JSONArray arr = new JSONArray();
         if (url == null || url.isEmpty() || url.startsWith("zuki://")) {
+            return "[]";
+        }
+        List<CookieEntry> cookies = getCookiesForUrl(url);
+        if (cookies.isEmpty()) {
             return "[]";
         }
         String host = BrowserManager.getHost(url).toLowerCase(Locale.ROOT);
         boolean isHttps = url.toLowerCase(Locale.ROOT).startsWith("https://");
+        StringBuilder sb = new StringBuilder();
+        sb.append("[\n");
         int id = 1;
-        for (CookieEntry c : getCookiesForUrl(url)) {
-            try {
-                CookieMeta meta = metadataCache.get(metaKey(host, c.name));
-                String domain = (meta != null && meta.domain != null && !meta.domain.isEmpty()) ? meta.domain : host;
-                boolean hostOnly = meta != null ? meta.hostOnly : !domain.startsWith(".");
-                boolean httpOnly = meta != null && meta.httpOnly;
-                String path = (meta != null && meta.path != null && !meta.path.isEmpty()) ? meta.path : "/";
-                String sameSite = (meta != null && meta.sameSite != null) ? meta.sameSite : "unspecified";
-                boolean secure = meta != null ? meta.secure : isHttps;
-                boolean session = meta == null || meta.session;
-                double expirationDate = meta != null ? meta.expirationDate : 0;
-                String storeId = (meta != null && meta.storeId != null) ? meta.storeId : "0";
+        for (int i = 0; i < cookies.size(); i++) {
+            CookieEntry c = cookies.get(i);
+            CookieMeta meta = metadataCache.get(metaKey(host, c.name));
+            String domain = (meta != null && meta.domain != null && !meta.domain.isEmpty()) ? meta.domain : host;
+            boolean hostOnly = meta != null ? meta.hostOnly : !domain.startsWith(".");
+            boolean httpOnly = meta != null && meta.httpOnly;
+            String path = (meta != null && meta.path != null && !meta.path.isEmpty()) ? meta.path : "/";
+            String sameSite = (meta != null && meta.sameSite != null) ? meta.sameSite : "unspecified";
+            boolean secure = meta != null ? meta.secure : isHttps;
+            boolean session = meta == null || meta.session;
+            double expirationDate = meta != null ? meta.expirationDate : 0;
+            String storeId = (meta != null && meta.storeId != null) ? meta.storeId : "0";
 
-                JSONObject o = new JSONObject();
-                o.put("domain", domain);
-                if (!session && expirationDate > 0) {
-                    o.put("expirationDate", expirationDate);
+            sb.append("  {\n");
+            sb.append("    \"name\": ").append(JSONObject.quote(c.name)).append(",\n");
+            sb.append("    \"value\": ").append(JSONObject.quote(c.value)).append(",\n");
+            sb.append("    \"domain\": ").append(JSONObject.quote(domain)).append(",\n");
+            if (!session && expirationDate > 0) {
+                if (expirationDate == Math.rint(expirationDate)) {
+                    sb.append("    \"expirationDate\": ").append((long) expirationDate).append(",\n");
+                } else {
+                    sb.append("    \"expirationDate\": ").append(expirationDate).append(",\n");
                 }
-                o.put("hostOnly", hostOnly);
-                o.put("httpOnly", httpOnly);
-                o.put("name", c.name);
-                o.put("path", path);
-                o.put("sameSite", sameSite);
-                o.put("secure", secure);
-                o.put("session", session);
-                o.put("storeId", storeId);
-                o.put("value", c.value);
-                o.put("id", id++);
-                arr.put(o);
-            } catch (Exception ignored) {
             }
+            sb.append("    \"hostOnly\": ").append(hostOnly).append(",\n");
+            sb.append("    \"httpOnly\": ").append(httpOnly).append(",\n");
+            sb.append("    \"path\": ").append(JSONObject.quote(path)).append(",\n");
+            sb.append("    \"sameSite\": ").append(JSONObject.quote(sameSite)).append(",\n");
+            sb.append("    \"secure\": ").append(secure).append(",\n");
+            sb.append("    \"session\": ").append(session).append(",\n");
+            sb.append("    \"storeId\": ").append(JSONObject.quote(storeId)).append(",\n");
+            sb.append("    \"id\": ").append(id++).append("\n");
+            sb.append("  }");
+            if (i < cookies.size() - 1) sb.append(",");
+            sb.append("\n");
         }
-        try {
-            return arr.toString(2);
-        } catch (Exception e) {
-            return "[]";
-        }
+        sb.append("]");
+        return sb.toString();
     }
 
     /**
