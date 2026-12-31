@@ -192,6 +192,19 @@ public class ZukiBrowserUnitTest {
         assertNotNull(activity.findViewById(R.id.btn_menu));
         assertNotNull(activity.findViewById(R.id.fab_devtools));
         assertNotNull(activity.findViewById(R.id.address_input));
+        assertNotNull(activity.findViewById(R.id.btn_go));
+        android.widget.TextView tabCount = activity.findViewById(R.id.txt_tab_count);
+        assertEquals("1", tabCount.getText().toString());
+
+        android.view.KeyEvent ctrlT = new android.view.KeyEvent(0, 0, android.view.KeyEvent.ACTION_DOWN,
+                android.view.KeyEvent.KEYCODE_T, 0, android.view.KeyEvent.META_CTRL_ON);
+        assertTrue(activity.dispatchKeyEvent(ctrlT));
+        assertEquals("2", tabCount.getText().toString());
+
+        android.view.KeyEvent ctrlW = new android.view.KeyEvent(0, 0, android.view.KeyEvent.ACTION_DOWN,
+                android.view.KeyEvent.KEYCODE_W, 0, android.view.KeyEvent.META_CTRL_ON);
+        assertTrue(activity.dispatchKeyEvent(ctrlW));
+        assertEquals("1", tabCount.getText().toString());
     }
 
     @Test

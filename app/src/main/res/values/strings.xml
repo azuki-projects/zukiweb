@@ -5,6 +5,7 @@
     <string name="hint_find_in_page">Find in page…</string>
     <string name="cd_back">Back</string>
     <string name="cd_forward">Forward</string>
+    <string name="cd_go">Go to URL</string>
     <string name="cd_reload">Reload</string>
     <string name="cd_stop">Stop loading</string>
     <string name="cd_home">Home</string>

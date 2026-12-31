@@ -9,11 +9,15 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.net.Uri;
 import android.net.http.SslCertificate;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.Gravity;
+import android.view.InputDevice;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
+import android.view.PointerIcon;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
@@ -90,6 +94,7 @@ public class MainActivity extends AppCompatActivity implements
     private FrameLayout fullscreenContainer;
     private AutoCompleteTextView addressInput;
     private ImageButton btnSecurity;
+    private ImageButton btnGo;
     private ImageButton btnReload;
     private TextView txtTabCount;
     private ProgressBar progressBar;
@@ -287,6 +292,7 @@ public class MainActivity extends AppCompatActivity implements
         fullscreenContainer = findViewById(R.id.fullscreen_container);
         addressInput = findViewById(R.id.address_input);
         btnSecurity = findViewById(R.id.btn_security);
+        btnGo = findViewById(R.id.btn_go);
         btnReload = findViewById(R.id.btn_reload);
         txtTabCount = findViewById(R.id.txt_tab_count);
         progressBar = findViewById(R.id.progress_bar);
@@ -305,18 +311,17 @@ public class MainActivity extends AppCompatActivity implements
         viewportBanner = findViewById(R.id.viewport_banner);
         viewportBannerText = findViewById(R.id.viewport_banner_text);
 
-        // Address bar navigation + autocomplete
+        // Address bar navigation + autocomplete + physical Enter key
         addressInput.setOnEditorActionListener((v, actionId, event) -> {
-            if (actionId == EditorInfo.IME_ACTION_GO || actionId == EditorInfo.IME_ACTION_SEARCH) {
-                hideKeyboard();
-                addressInput.dismissDropDown();
-                closeOverlayPanel();
-                browserManager.loadUrl(tabManager.getCurrentTab(), addressInput.getText().toString());
+            if (actionId == EditorInfo.IME_ACTION_GO
+                    || actionId == EditorInfo.IME_ACTION_SEARCH
+                    || actionId == EditorInfo.IME_ACTION_DONE) {
+                navigateFromAddressBar();
                 return true;
             }
             return false;
         });
-
+        addressInput.setOnKeyListener(new AddressKeyListener(this));
         addressInput.addTextChangedListener(new AddressTextWatcher(this));
 
         addressInput.setOnItemClickListener((parent, view, position, id) -> {
@@ -324,11 +329,14 @@ public class MainActivity extends AppCompatActivity implements
                 String url = lastSuggestions.get(position)[1];
                 addressInput.setText(url);
                 hideKeyboard();
+                addressInput.dismissDropDown();
+                closeOverlayPanel();
                 browserManager.loadUrl(tabManager.getCurrentTab(), url);
             }
         });
 
         btnSecurity.setOnClickListener(v -> showSecurityDialog());
+        btnGo.setOnClickListener(v -> navigateFromAddressBar());
         btnReload.setOnClickListener(v -> {
             BrowserTab t = tabManager.getCurrentTab();
             if (t == null || t.webView == null) return;
@@ -356,10 +364,66 @@ public class MainActivity extends AppCompatActivity implements
 
         setupFindInPage();
         setupColorPicker();
+        applyPointerFeedback();
+    }
+
+    private void navigateFromAddressBar() {
+        if (addressInput == null || browserManager == null || tabManager == null) return;
+        String raw = addressInput.getText() == null ? "" : addressInput.getText().toString();
+        hideKeyboard();
+        addressInput.dismissDropDown();
+        addressInput.clearFocus();
+        closeOverlayPanel();
+        BrowserTab current = tabManager.getCurrentTab();
+        if (current == null) {
+            createAndShowTab(raw, false);
+        } else {
+            browserManager.loadUrl(current, raw);
+        }
+    }
+
+    private void applyPointerFeedback() {
+        PointerIcon hand = PointerIcon.getSystemIcon(this, PointerIcon.TYPE_HAND);
+        PointerIcon text = PointerIcon.getSystemIcon(this, PointerIcon.TYPE_TEXT);
+
+        int[] handIds = {
+                R.id.btn_security, R.id.btn_go, R.id.btn_reload, R.id.btn_tabs_top, R.id.btn_menu,
+                R.id.btn_back, R.id.btn_forward, R.id.btn_home, R.id.btn_devtools_nav,
+                R.id.btn_plugins_nav, R.id.btn_lab_nav, R.id.fab_devtools, R.id.btn_exit_fullscreen,
+                R.id.btn_find_prev, R.id.btn_find_next, R.id.btn_find_close,
+                R.id.btn_copy_color, R.id.btn_close_picker, R.id.btn_close_plugin_panel,
+                R.id.btn_viewport_reset
+        };
+        for (int id : handIds) {
+            View v = findViewById(id);
+            if (v != null) v.setPointerIcon(hand);
+        }
+        if (addressInput != null) addressInput.setPointerIcon(text);
+        if (findInput != null) findInput.setPointerIcon(text);
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            setHoverTooltip(R.id.btn_go, "Go (Enter)");
+            setHoverTooltip(R.id.btn_reload, "Reload (Ctrl+R / F5)");
+            setHoverTooltip(R.id.btn_back, "Back (Alt+Left)");
+            setHoverTooltip(R.id.btn_forward, "Forward (Alt+Right)");
+            setHoverTooltip(R.id.btn_home, "Home (Alt+Home)");
+            setHoverTooltip(R.id.btn_tabs_top, "Tabs (Ctrl+T / Ctrl+Tab)");
+            setHoverTooltip(R.id.btn_devtools_nav, "DevTools (F12 / Ctrl+Shift+I)");
+            setHoverTooltip(R.id.fab_devtools, "DevTools (F12)");
+            setHoverTooltip(R.id.btn_menu, "Menu");
+        }
+    }
+
+    private void setHoverTooltip(int viewId, String text) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            View v = findViewById(viewId);
+            if (v != null) v.setTooltipText(text);
+        }
     }
 
     private void setupFindInPage() {
         findInput.addTextChangedListener(new FindTextWatcher(this));
+        findInput.setOnKeyListener(new FindKeyListener(this));
         findViewById(R.id.btn_find_next).setOnClickListener(v -> {
             BrowserTab t = tabManager.getCurrentTab();
             if (t != null && t.webView != null) t.webView.findNext(true);
@@ -406,6 +470,37 @@ public class MainActivity extends AppCompatActivity implements
 
     private void setupBackHandler() {
         getOnBackPressedDispatcher().addCallback(this, new ZukiBackCallback(this));
+    }
+
+    public static final class AddressKeyListener implements View.OnKeyListener {
+        private final MainActivity host;
+        public AddressKeyListener(MainActivity host) { this.host = host; }
+        @Override
+        public boolean onKey(View v, int keyCode, KeyEvent event) {
+            if (event != null && event.getAction() == KeyEvent.ACTION_DOWN
+                    && (keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER)) {
+                host.navigateFromAddressBar();
+                return true;
+            }
+            return false;
+        }
+    }
+
+    public static final class FindKeyListener implements View.OnKeyListener {
+        private final MainActivity host;
+        public FindKeyListener(MainActivity host) { this.host = host; }
+        @Override
+        public boolean onKey(View v, int keyCode, KeyEvent event) {
+            if (event != null && event.getAction() == KeyEvent.ACTION_DOWN
+                    && (keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER)) {
+                BrowserTab t = host.tabManager.getCurrentTab();
+                if (t != null && t.webView != null) {
+                    t.webView.findNext(!event.isShiftPressed());
+                }
+                return true;
+            }
+            return false;
+        }
     }
 
     public static final class AddressTextWatcher implements TextWatcher {
@@ -1086,6 +1181,333 @@ public class MainActivity extends AppCompatActivity implements
 
     private void toast(String msg) {
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event != null && event.getAction() == KeyEvent.ACTION_DOWN && handleHardwareKeyShortcut(event)) {
+            return true;
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    private boolean handleHardwareKeyShortcut(KeyEvent event) {
+        if (tabManager == null || settings == null) return false;
+        int keyCode = event.getKeyCode();
+        boolean ctrl = event.isCtrlPressed();
+        boolean shift = event.isShiftPressed();
+        boolean alt = event.isAltPressed();
+
+        if (keyCode == KeyEvent.KEYCODE_FORWARD) {
+            goForwardCurrent();
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_F5) {
+            reloadCurrentTab();
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_F6) {
+            focusAddressBar();
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_F11) {
+            setFullscreenBrowsing(!settings.isFullscreenMode());
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_F12) {
+            openDevToolsPanel("console");
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_ESCAPE) {
+            return handleEscapeKey();
+        }
+
+        if (alt && !ctrl) {
+            if (keyCode == KeyEvent.KEYCODE_DPAD_LEFT) {
+                goBackCurrent();
+                return true;
+            }
+            if (keyCode == KeyEvent.KEYCODE_DPAD_RIGHT) {
+                goForwardCurrent();
+                return true;
+            }
+            if (keyCode == KeyEvent.KEYCODE_MOVE_HOME) {
+                closeOverlayPanel();
+                browserManager.loadUrl(tabManager.getCurrentTab(), settings.getHomepage());
+                return true;
+            }
+        }
+
+        if (ctrl && !alt) {
+            switch (keyCode) {
+                case KeyEvent.KEYCODE_L:
+                    focusAddressBar();
+                    return true;
+                case KeyEvent.KEYCODE_T:
+                    if (shift) {
+                        TabManager.ClosedTab closed = tabManager.popRecentlyClosed();
+                        if (closed != null) {
+                            closeOverlayPanel();
+                            createAndShowTab(closed.url, false);
+                            toast("Reopened: " + closed.title);
+                        } else {
+                            toast("No recently closed tabs");
+                        }
+                    } else {
+                        closeOverlayPanel();
+                        createAndShowTab(settings.getHomepage(), false);
+                    }
+                    return true;
+                case KeyEvent.KEYCODE_N:
+                    if (shift) {
+                        closeOverlayPanel();
+                        createAndShowTab(SettingsManager.BUILTIN_HOME, true);
+                        return true;
+                    }
+                    return false;
+                case KeyEvent.KEYCODE_W:
+                    closeCurrentTabShortcut();
+                    return true;
+                case KeyEvent.KEYCODE_R:
+                    if (shift) {
+                        BrowserTab cur = tabManager.getCurrentTab();
+                        if (cur != null) browserManager.clearCache(cur);
+                    }
+                    reloadCurrentTab();
+                    return true;
+                case KeyEvent.KEYCODE_F:
+                    if (findBar != null && findInput != null) {
+                        findBar.setVisibility(View.VISIBLE);
+                        findInput.requestFocus();
+                        findInput.selectAll();
+                    }
+                    return true;
+                case KeyEvent.KEYCODE_D:
+                    toggleBookmark();
+                    return true;
+                case KeyEvent.KEYCODE_H:
+                    openPanel(secondaryPanels.buildHistoryView(panelHost));
+                    return true;
+                case KeyEvent.KEYCODE_J:
+                    openPanel(secondaryPanels.buildDownloadsView(panelHost));
+                    return true;
+                case KeyEvent.KEYCODE_B:
+                    openPanel(secondaryPanels.buildBookmarksView(panelHost));
+                    return true;
+                case KeyEvent.KEYCODE_I:
+                    if (shift) {
+                        openDevToolsPanel("console");
+                        return true;
+                    }
+                    return false;
+                case KeyEvent.KEYCODE_EQUALS:
+                case KeyEvent.KEYCODE_PLUS:
+                case KeyEvent.KEYCODE_NUMPAD_ADD:
+                    adjustTabZoom(10);
+                    return true;
+                case KeyEvent.KEYCODE_MINUS:
+                case KeyEvent.KEYCODE_NUMPAD_SUBTRACT:
+                    adjustTabZoom(-10);
+                    return true;
+                case KeyEvent.KEYCODE_0:
+                case KeyEvent.KEYCODE_NUMPAD_0:
+                    setTabZoom(100);
+                    return true;
+                case KeyEvent.KEYCODE_TAB:
+                    cycleTab(shift ? -1 : 1);
+                    return true;
+                default:
+                    return false;
+            }
+        }
+        return false;
+    }
+
+    private void focusAddressBar() {
+        if (addressInput == null) return;
+        if (settings != null && settings.isFullscreenMode()) {
+            setFullscreenBrowsing(false);
+        }
+        addressInput.requestFocus();
+        addressInput.selectAll();
+    }
+
+    private boolean handleEscapeKey() {
+        if (customVideoView != null) {
+            hideFullscreenVideo();
+            return true;
+        }
+        if (pluginPanelScrim != null && pluginPanelScrim.getVisibility() == View.VISIBLE) {
+            closePluginPanel();
+            return true;
+        }
+        if (panelOpen) {
+            closeOverlayPanel();
+            return true;
+        }
+        if (findBar != null && findBar.getVisibility() == View.VISIBLE) {
+            findBar.setVisibility(View.GONE);
+            BrowserTab t = tabManager.getCurrentTab();
+            if (t != null && t.webView != null) t.webView.clearMatches();
+            return true;
+        }
+        if (colorPickerBar != null && colorPickerBar.getVisibility() == View.VISIBLE) {
+            colorPickerBar.setVisibility(View.GONE);
+            colorPickerOverlay.setVisibility(View.GONE);
+            return true;
+        }
+        if (addressInput != null && addressInput.hasFocus()) {
+            addressInput.dismissDropDown();
+            addressInput.clearFocus();
+            return true;
+        }
+        BrowserTab t = tabManager.getCurrentTab();
+        if (t != null && t.isLoading && t.webView != null) {
+            t.webView.stopLoading();
+            return true;
+        }
+        return false;
+    }
+
+    private void closeCurrentTabShortcut() {
+        BrowserTab cur = tabManager.getCurrentTab();
+        if (cur == null) return;
+        tabManager.closeTab(cur.id);
+        if (tabManager.getTabCount() == 0) {
+            createAndShowTab(settings.getHomepage(), false);
+        } else {
+            attachActiveTabWebView();
+        }
+    }
+
+    private void cycleTab(int delta) {
+        int count = tabManager.getTabCount();
+        if (count <= 1) return;
+        int next = (tabManager.getCurrentIndex() + delta + count) % count;
+        tabManager.switchToIndex(next);
+        attachActiveTabWebView();
+    }
+
+    private void adjustTabZoom(int deltaPercent) {
+        BrowserTab t = tabManager.getCurrentTab();
+        if (t == null) return;
+        setTabZoom(t.zoomPercent + deltaPercent);
+    }
+
+    private void setTabZoom(int targetPercent) {
+        BrowserTab t = tabManager.getCurrentTab();
+        if (t == null || t.webView == null) return;
+        int clamped = Math.max(50, Math.min(250, targetPercent));
+        t.zoomPercent = clamped;
+        t.webView.getSettings().setTextZoom(clamped);
+        toast("Zoom: " + clamped + "%");
+    }
+
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        if (event != null && event.isFromSource(InputDevice.SOURCE_MOUSE)) {
+            int action = event.getActionMasked();
+            if (action == MotionEvent.ACTION_SCROLL) {
+                if ((event.getMetaState() & KeyEvent.META_CTRL_ON) != 0) {
+                    float vScroll = event.getAxisValue(MotionEvent.AXIS_VSCROLL);
+                    if (vScroll != 0f) {
+                        adjustTabZoom(vScroll > 0f ? 10 : -10);
+                        return true;
+                    }
+                }
+            } else if (action == MotionEvent.ACTION_BUTTON_PRESS) {
+                int button = event.getActionButton();
+                if (button == MotionEvent.BUTTON_BACK) {
+                    goBackCurrent();
+                    return true;
+                }
+                if (button == MotionEvent.BUTTON_FORWARD) {
+                    goForwardCurrent();
+                    return true;
+                }
+                if (button == MotionEvent.BUTTON_TERTIARY) {
+                    String linkUrl = getHoveredLinkUrl();
+                    if (linkUrl != null) {
+                        createAndShowTab(linkUrl, false);
+                        toast("Opened link in new tab");
+                        return true;
+                    }
+                }
+                if (button == MotionEvent.BUTTON_SECONDARY && !panelOpen
+                        && (pluginPanelScrim == null || pluginPanelScrim.getVisibility() != View.VISIBLE)
+                        && (addressInput == null || !isEventInsideView(event, addressInput))) {
+                    showMouseContextMenu();
+                    return true;
+                }
+            }
+        }
+        return super.dispatchGenericMotionEvent(event);
+    }
+
+    private boolean isEventInsideView(MotionEvent event, View view) {
+        int[] loc = new int[2];
+        view.getLocationOnScreen(loc);
+        float x = event.getRawX();
+        float y = event.getRawY();
+        return x >= loc[0] && x <= loc[0] + view.getWidth()
+                && y >= loc[1] && y <= loc[1] + view.getHeight();
+    }
+
+    private String getHoveredLinkUrl() {
+        BrowserTab t = tabManager == null ? null : tabManager.getCurrentTab();
+        if (t == null || t.webView == null) return null;
+        try {
+            WebView.HitTestResult hit = t.webView.getHitTestResult();
+            if (hit == null) return null;
+            int type = hit.getType();
+            if ((type == WebView.HitTestResult.SRC_ANCHOR_TYPE
+                    || type == WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE)
+                    && hit.getExtra() != null && !hit.getExtra().isEmpty()) {
+                return hit.getExtra();
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private void showMouseContextMenu() {
+        if (isFinishing() || isDestroyed() || tabManager == null) return;
+        BrowserTab tab = tabManager.getCurrentTab();
+        String linkUrl = getHoveredLinkUrl();
+
+        List<String> labels = new ArrayList<>();
+        List<Runnable> actions = new ArrayList<>();
+
+        if (linkUrl != null) {
+            labels.add("Open Link in New Tab");
+            actions.add(() -> createAndShowTab(linkUrl, false));
+            labels.add("Copy Link URL");
+            actions.add(() -> copyText(linkUrl, "Link copied"));
+        }
+        labels.add("Back");
+        actions.add(this::goBackCurrent);
+        labels.add("Forward");
+        actions.add(this::goForwardCurrent);
+        labels.add("Reload");
+        actions.add(this::reloadCurrentTab);
+        if (tab != null && tab.url != null && !tab.url.isEmpty()) {
+            labels.add("Copy Page URL");
+            actions.add(() -> copyText(tab.url, "URL copied"));
+        }
+        labels.add("Cookies []");
+        actions.add(this::showCookiesJsonSheet);
+        labels.add("Inspect (DevTools)");
+        actions.add(() -> openDevToolsPanel("elements"));
+
+        String[] items = labels.toArray(new String[0]);
+        new AlertDialog.Builder(this)
+                .setTitle(linkUrl != null ? linkUrl : (tab != null && tab.title != null ? tab.title : "Zuki Browser"))
+                .setItems(items, (d, which) -> {
+                    if (which >= 0 && which < actions.size()) {
+                        actions.get(which).run();
+                    }
+                })
+                .show();
     }
 
     @Override
