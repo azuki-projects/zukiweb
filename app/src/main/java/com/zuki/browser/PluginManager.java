@@ -51,22 +51,25 @@ public class PluginManager {
     }
 
     private void ensureDefaultPluginSeeded() {
-        String defaultId = "com.zuki.pagetools";
-        PluginManifest assetManifest = loader.readAssetManifest(defaultId);
-        PluginManifest installedManifest = loader.loadInstalledManifest(defaultId);
-        boolean needsInstall = !isInstalledInDb(defaultId) || installedManifest == null;
-        boolean needsUpgrade = assetManifest != null && installedManifest != null
-                && !assetManifest.version.equals(installedManifest.version);
-        if (needsInstall || needsUpgrade) {
-            if (loader.installFromAssets(defaultId)) {
-                PluginManifest m = loader.loadInstalledManifest(defaultId);
-                if (m != null) {
-                    savePluginState(m.id, true, true, m.version, true);
-                    if (needsInstall) {
-                        permissionManager.setGrantedPermissions(m.id, m.permissions);
+        try {
+            String defaultId = "com.zuki.pagetools";
+            PluginManifest assetManifest = loader.readAssetManifest(defaultId);
+            PluginManifest installedManifest = loader.loadInstalledManifest(defaultId);
+            boolean needsInstall = !isInstalledInDb(defaultId) || installedManifest == null;
+            boolean needsUpgrade = assetManifest != null && installedManifest != null
+                    && !assetManifest.version.equals(installedManifest.version);
+            if (needsInstall || needsUpgrade) {
+                if (loader.installFromAssets(defaultId)) {
+                    PluginManifest m = loader.loadInstalledManifest(defaultId);
+                    if (m != null) {
+                        savePluginState(m.id, true, true, m.version, true);
+                        if (needsInstall) {
+                            permissionManager.setGrantedPermissions(m.id, m.permissions);
+                        }
                     }
                 }
             }
+        } catch (Throwable ignored) {
         }
     }
 

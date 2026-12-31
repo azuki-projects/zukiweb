@@ -117,17 +117,27 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        CrashGuard.install(this);
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
-
-        initManagers();
         initActivityResultLaunchers();
-        bindViews();
-        applyToolbarPreferences();
-        setupBackHandler();
 
-        String intentUrl = handleIncomingIntent(getIntent());
-        createAndShowTab(intentUrl != null ? intentUrl : settings.getHomepage(), false);
+        try {
+            setContentView(R.layout.activity_main);
+            initManagers();
+            bindViews();
+            applyToolbarPreferences();
+            setupBackHandler();
+
+            String intentUrl = handleIncomingIntent(getIntent());
+            createAndShowTab(intentUrl != null ? intentUrl : settings.getHomepage(), false);
+
+            View decor = getWindow() != null ? getWindow().getDecorView() : null;
+            if (decor != null) {
+                decor.post(() -> CrashGuard.showLastCrashIfAny(MainActivity.this));
+            }
+        } catch (Throwable t) {
+            CrashGuard.showErrorFallbackView(this, t);
+        }
     }
 
     private void initManagers() {
@@ -440,7 +450,11 @@ public class MainActivity extends AppCompatActivity {
         browserManager.createWebViewForTab(tab);
         if (tab.webView != null) {
             tab.webView.setFindListener((active, count, done) ->
-                    findCount.setText(count == 0 ? "0/0" : (active + 1) + "/" + count));
+                    runOnUiThread(() -> {
+                        if (findCount != null) {
+                            findCount.setText(count == 0 ? "0/0" : (active + 1) + "/" + count);
+                        }
+                    }));
         } else {
             toast("Android System WebView unavailable");
         }
@@ -449,6 +463,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void attachActiveTabWebView() {
+        if (webViewContainer == null) return;
         webViewContainer.removeAllViews();
         BrowserTab cur = tabManager.getCurrentTab();
         if (cur == null || cur.webView == null) return;
@@ -461,33 +476,41 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void syncChromeWithTab(BrowserTab tab) {
-        if (tab == null) return;
-        if (!addressInput.hasFocus()) {
-            String display = SettingsManager.BUILTIN_HOME.equals(tab.url) ? "" : tab.url;
-            addressInput.setText(display);
-        }
-        progressBar.setVisibility(tab.isLoading ? View.VISIBLE : View.GONE);
-        progressBar.setProgress(tab.progress);
-        btnReload.setImageResource(tab.isLoading ? R.drawable.ic_close : R.drawable.ic_reload);
+        if (tab == null || isFinishing() || isDestroyed()) return;
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed() || addressInput == null || progressBar == null
+                    || btnReload == null || btnSecurity == null) {
+                return;
+            }
+            if (!addressInput.hasFocus()) {
+                String display = SettingsManager.BUILTIN_HOME.equals(tab.url) ? "" : tab.url;
+                addressInput.setText(display);
+            }
+            progressBar.setVisibility(tab.isLoading ? View.VISIBLE : View.GONE);
+            progressBar.setProgress(tab.progress);
+            btnReload.setImageResource(tab.isLoading ? R.drawable.ic_close : R.drawable.ic_reload);
 
-        if (tab.isIncognito) {
-            btnSecurity.setImageResource(R.drawable.ic_shield);
-            btnSecurity.setColorFilter(getColor(R.color.zuki_secondary));
-        } else if (tab.sslHasError) {
-            btnSecurity.setImageResource(R.drawable.ic_lock);
-            btnSecurity.setColorFilter(getColor(R.color.zuki_error));
-        } else if (tab.url != null && tab.url.startsWith("https://")) {
-            btnSecurity.setImageResource(R.drawable.ic_lock);
-            btnSecurity.setColorFilter(getColor(R.color.zuki_accent));
-        } else {
-            btnSecurity.setImageResource(R.drawable.ic_globe);
-            btnSecurity.setColorFilter(getColor(R.color.zuki_text_secondary));
-        }
-        updateTabCount();
+            if (tab.isIncognito) {
+                btnSecurity.setImageResource(R.drawable.ic_shield);
+                btnSecurity.setColorFilter(getColor(R.color.zuki_secondary));
+            } else if (tab.sslHasError) {
+                btnSecurity.setImageResource(R.drawable.ic_lock);
+                btnSecurity.setColorFilter(getColor(R.color.zuki_error));
+            } else if (tab.url != null && tab.url.startsWith("https://")) {
+                btnSecurity.setImageResource(R.drawable.ic_lock);
+                btnSecurity.setColorFilter(getColor(R.color.zuki_accent));
+            } else {
+                btnSecurity.setImageResource(R.drawable.ic_globe);
+                btnSecurity.setColorFilter(getColor(R.color.zuki_text_secondary));
+            }
+            updateTabCount();
+        });
     }
 
     private void updateTabCount() {
-        txtTabCount.setText(String.valueOf(tabManager.getTabCount()));
+        if (txtTabCount != null && tabManager != null) {
+            txtTabCount.setText(String.valueOf(tabManager.getTabCount()));
+        }
     }
 
     private void showOverflowMenu(View anchor) {
@@ -879,7 +902,13 @@ public class MainActivity extends AppCompatActivity {
         closePluginPanel();
         pluginPanelTitle.setText((manifest.icon == null ? "" : manifest.icon + " ") + manifest.name);
 
-        WebView pWeb = new WebView(this);
+        WebView pWeb;
+        try {
+            pWeb = new WebView(this);
+        } catch (Throwable e) {
+            toast("Android System WebView unavailable");
+            return;
+        }
         activePluginWebView = pWeb;
         WebSettings ws = pWeb.getSettings();
         ws.setJavaScriptEnabled(true);

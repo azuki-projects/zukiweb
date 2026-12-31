@@ -118,7 +118,11 @@ public class DownloadManager {
                 conn.setConnectTimeout(15000);
                 conn.setReadTimeout(30000);
                 if (userAgent != null) conn.setRequestProperty("User-Agent", userAgent);
-                String cookies = android.webkit.CookieManager.getInstance().getCookie(url);
+                String cookies = null;
+                try {
+                    cookies = android.webkit.CookieManager.getInstance().getCookie(url);
+                } catch (Throwable ignored) {
+                }
                 if (cookies != null) conn.setRequestProperty("Cookie", cookies);
 
                 int code = conn.getResponseCode();

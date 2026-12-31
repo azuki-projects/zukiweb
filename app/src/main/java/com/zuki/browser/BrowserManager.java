@@ -133,95 +133,120 @@ public class BrowserManager {
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                Uri uri = request.getUrl();
-                if (uri == null) return false;
-                String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
-                if (scheme.equals("http") || scheme.equals("https") || scheme.equals("about")) {
-                    // Apply per-site JS toggle before navigating
-                    String host = uri.getHost();
-                    if (host != null) {
-                        view.getSettings().setJavaScriptEnabled(
-                                storage.isJsEnabledForHost(host, settings.isJsEnabledDefault()));
+                try {
+                    if (request == null) return false;
+                    Uri uri = request.getUrl();
+                    if (uri == null) return false;
+                    String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+                    if (scheme.equals("http") || scheme.equals("https") || scheme.equals("about")) {
+                        // Apply per-site JS toggle before navigating
+                        String host = uri.getHost();
+                        if (host != null) {
+                            view.getSettings().setJavaScriptEnabled(
+                                    storage.isJsEnabledForHost(host, settings.isJsEnabledDefault()));
+                        }
+                        return false;
                     }
-                    return false;
-                }
-                if (scheme.equals("zuki")) {
-                    if ("home".equals(uri.getHost())) {
-                        loadUrl(tab, SettingsManager.BUILTIN_HOME);
-                    } else if ("search".equals(uri.getHost())) {
-                        String q = uri.getQueryParameter("q");
-                        if (q != null && callbacks != null) callbacks.onNavigateFromHome(q);
+                    if (scheme.equals("zuki")) {
+                        if ("home".equals(uri.getHost())) {
+                            loadUrl(tab, SettingsManager.BUILTIN_HOME);
+                        } else if ("search".equals(uri.getHost())) {
+                            String q = uri.getQueryParameter("q");
+                            if (q != null && callbacks != null) callbacks.onNavigateFromHome(q);
+                        }
+                        return true;
                     }
                     return true;
+                } catch (Throwable ignored) {
+                    return false;
                 }
-                return true;
             }
 
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                String url = request.getUrl() != null ? request.getUrl().toString() : "";
-                boolean block = settings.isTrackingProtectionEnabled() && TrackingBlocker.isTracker(url);
-                networkInspector.recordNativeRequest(request, block);
-                if (block) {
-                    tab.blockedTrackers++;
-                    return new WebResourceResponse("text/plain", "utf-8",
-                            new ByteArrayInputStream(new byte[0]));
+                try {
+                    if (request == null) return null;
+                    String url = request.getUrl() != null ? request.getUrl().toString() : "";
+                    boolean block = settings.isTrackingProtectionEnabled() && TrackingBlocker.isTracker(url);
+                    networkInspector.recordNativeRequest(request, block);
+                    if (block) {
+                        tab.blockedTrackers++;
+                        return new WebResourceResponse("text/plain", "utf-8",
+                                new ByteArrayInputStream(new byte[0]));
+                    }
+                } catch (Throwable ignored) {
                 }
                 return super.shouldInterceptRequest(view, request);
             }
 
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
-                tab.url = url;
-                tab.isLoading = true;
-                tab.progress = 10;
-                tab.blockedTrackers = 0;
-                tab.sslHasError = false;
-                tab.sslCertificate = view.getCertificate();
-                if (callbacks != null) callbacks.onTabUpdated(tab);
+                try {
+                    tab.url = url == null ? "" : url;
+                    tab.isLoading = true;
+                    tab.progress = 10;
+                    tab.blockedTrackers = 0;
+                    tab.sslHasError = false;
+                    tab.sslCertificate = view.getCertificate();
+                    if (callbacks != null) callbacks.onTabUpdated(tab);
+                } catch (Throwable ignored) {
+                }
             }
 
             @Override
             public void onPageFinished(WebView view, String url) {
-                tab.isLoading = false;
-                tab.progress = 100;
-                if (url != null && !url.startsWith("data:")) {
-                    tab.url = url;
-                }
-                String title = view.getTitle();
-                if (title != null && !title.isEmpty()) tab.title = title;
-                tab.sslCertificate = view.getCertificate();
-                historyManager.recordVisit(tab.title, tab.url, tab.isIncognito);
-
-                // Inject safe network telemetry hook & optional force-dark CSS
-                if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
-                    view.evaluateJavascript(NetworkInspector.getNetworkHookScript(), null);
-                    if (settings.isForceDarkWeb()) {
-                        injectDarkCss(view, true);
+                try {
+                    tab.isLoading = false;
+                    tab.progress = 100;
+                    if (url != null && !url.startsWith("data:")) {
+                        tab.url = url;
                     }
-                }
-                if (callbacks != null) {
-                    callbacks.onTabUpdated(tab);
-                    callbacks.onPageFinished(tab, tab.url);
+                    String title = view.getTitle();
+                    if (title != null && !title.isEmpty()) tab.title = title;
+                    tab.sslCertificate = view.getCertificate();
+                    try {
+                        historyManager.recordVisit(tab.title, tab.url, tab.isIncognito);
+                    } catch (Throwable ignored) {
+                    }
+
+                    // Inject safe network telemetry hook & optional force-dark CSS
+                    if (url != null && (url.startsWith("http://") || url.startsWith("https://"))) {
+                        try {
+                            view.evaluateJavascript(NetworkInspector.getNetworkHookScript(), null);
+                            if (settings.isForceDarkWeb()) {
+                                injectDarkCss(view, true);
+                            }
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    if (callbacks != null) {
+                        callbacks.onTabUpdated(tab);
+                        callbacks.onPageFinished(tab, tab.url);
+                    }
+                } catch (Throwable ignored) {
                 }
             }
 
             @Override
             public void onReceivedSslError(WebView view, SslErrorHandler handler, SslError error) {
                 tab.sslHasError = true;
-                tab.sslCertificate = error.getCertificate();
+                tab.sslCertificate = error != null ? error.getCertificate() : null;
                 if (!canShowDialog()) {
-                    handler.cancel();
+                    if (handler != null) handler.cancel();
                     return;
                 }
-                new AlertDialog.Builder(context)
-                        .setTitle("SSL Certificate Warning")
-                        .setMessage("This site's security certificate has an issue:\n" + error.getUrl() +
-                                "\n\nContinuing may expose your connection.")
-                        .setPositiveButton("Go Back (Safe)", (d, w) -> handler.cancel())
-                        .setNegativeButton("Proceed Anyway", (d, w) -> handler.proceed())
-                        .setCancelable(false)
-                        .show();
+                try {
+                    new AlertDialog.Builder(context)
+                            .setTitle("SSL Certificate Warning")
+                            .setMessage("This site's security certificate has an issue:\n" + (error != null ? error.getUrl() : "") +
+                                    "\n\nContinuing may expose your connection.")
+                            .setPositiveButton("Go Back (Safe)", (d, w) -> handler.cancel())
+                            .setNegativeButton("Proceed Anyway", (d, w) -> handler.proceed())
+                            .setCancelable(false)
+                            .show();
+                } catch (Throwable ignored) {
+                    if (handler != null) handler.cancel();
+                }
                 if (callbacks != null) callbacks.onTabUpdated(tab);
             }
         });
@@ -244,12 +269,16 @@ public class BrowserManager {
 
             @Override
             public boolean onConsoleMessage(ConsoleMessage consoleMessage) {
-                String msg = consoleMessage.message();
-                if (msg != null && msg.startsWith("__ZUKI_NET__:")) {
-                    networkInspector.recordTelemetryJson(msg.substring("__ZUKI_NET__:".length()));
-                    return true;
+                if (consoleMessage == null) return false;
+                try {
+                    String msg = consoleMessage.message();
+                    if (msg != null && msg.startsWith("__ZUKI_NET__:")) {
+                        networkInspector.recordTelemetryJson(msg.substring("__ZUKI_NET__:".length()));
+                        return true;
+                    }
+                    consoleManager.recordConsoleMessage(consoleMessage);
+                } catch (Throwable ignored) {
                 }
-                consoleManager.recordConsoleMessage(consoleMessage);
                 return true;
             }
 
@@ -390,16 +419,22 @@ public class BrowserManager {
         if (input.isEmpty() || SettingsManager.BUILTIN_HOME.equalsIgnoreCase(input)) {
             tab.url = SettingsManager.BUILTIN_HOME;
             tab.title = tab.isIncognito ? "Private Tab" : "Zuki New Tab";
-            tab.webView.loadDataWithBaseURL(SettingsManager.BUILTIN_HOME,
-                    buildHomepageHtml(tab.isIncognito), "text/html", "UTF-8", null);
+            try {
+                tab.webView.loadDataWithBaseURL(SettingsManager.BUILTIN_HOME,
+                        buildHomepageHtml(tab.isIncognito), "text/html", "UTF-8", null);
+            } catch (Throwable ignored) {
+            }
             if (callbacks != null) callbacks.onTabUpdated(tab);
             return;
         }
         String resolved = resolveInputToUrl(input);
         String host = getHost(resolved);
         if (!host.isEmpty()) {
-            tab.webView.getSettings().setJavaScriptEnabled(
-                    storage.isJsEnabledForHost(host, settings.isJsEnabledDefault()));
+            try {
+                tab.webView.getSettings().setJavaScriptEnabled(
+                        storage.isJsEnabledForHost(host, settings.isJsEnabledDefault()));
+            } catch (Throwable ignored) {
+            }
         }
         Map<String, String> headers = new HashMap<>();
         if (settings.isDoNotTrackEnabled()) {
@@ -407,7 +442,10 @@ public class BrowserManager {
             headers.put("Sec-GPC", "1");
         }
         tab.url = resolved;
-        tab.webView.loadUrl(resolved, headers);
+        try {
+            tab.webView.loadUrl(resolved, headers);
+        } catch (Throwable ignored) {
+        }
         if (callbacks != null) callbacks.onTabUpdated(tab);
     }
 

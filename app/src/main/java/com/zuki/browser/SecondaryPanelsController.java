@@ -212,7 +212,9 @@ public class SecondaryPanelsController {
             try {
                 String json = bookmarkManager.exportAsJson();
                 File f = new File(downloadManager.getExportsDir(), "zuki_bookmarks.json");
-                java.nio.file.Files.write(f.toPath(), json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                try (java.io.FileOutputStream fos = new java.io.FileOutputStream(f)) {
+                    fos.write(json.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
                 downloadManager.shareFile(context, f, "application/json");
             } catch (Exception e) {
                 Toast.makeText(context, "Export failed", Toast.LENGTH_SHORT).show();

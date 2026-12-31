@@ -1,21 +1,28 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# Zuki Browser ProGuard / R8 Rules
+# Protects release builds compiled with R8/ProGuard shrinking enabled (e.g. in CodeAssist IDE).
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Keep readable line numbers and source file names in stack traces
+-keepattributes SourceFile,LineNumberTable,*Annotation*,Signature,InnerClasses,EnclosingMethod
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Keep all WebView @JavascriptInterface methods (used by sandboxed Zuki Plugins)
+-keepattributes JavascriptInterface
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}
+-keep class com.zuki.browser.PluginAPI {
+    public *;
+}
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Keep main entry points and app classes instantiated by Android framework / reflection
+-keep public class com.zuki.browser.MainActivity { *; }
+-keep class com.zuki.browser.** { *; }
+
+# Keep AndroidX AppCompat, RecyclerView, and FileProvider components
+-keep class androidx.appcompat.** { *; }
+-keep class androidx.recyclerview.** { *; }
+-keep class androidx.core.content.FileProvider { *; }
+
+# Suppress harmless warnings from optional WebView/JDK stubs
+-dontwarn android.webkit.**
+-dontwarn java.nio.file.**

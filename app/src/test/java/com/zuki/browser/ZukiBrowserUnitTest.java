@@ -193,4 +193,16 @@ public class ZukiBrowserUnitTest {
         assertNotNull(activity.findViewById(R.id.fab_devtools));
         assertNotNull(activity.findViewById(R.id.address_input));
     }
+
+    @Test
+    public void crashGuard_savesAndConsumesReport() {
+        Context ctx = ApplicationProvider.getApplicationContext();
+        CrashGuard.consumeLastCrash(ctx);
+        CrashGuard.saveCrash(ctx, new IllegalStateException("boom test"));
+        String report = CrashGuard.consumeLastCrash(ctx);
+        assertNotNull(report);
+        assertTrue(report.contains("IllegalStateException"));
+        assertTrue(report.contains("boom test"));
+        assertEquals(null, CrashGuard.consumeLastCrash(ctx));
+    }
 }
