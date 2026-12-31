@@ -65,6 +65,10 @@ android {
   }
 }
 
+configurations.configureEach {
+  exclude(group = "androidx.profileinstaller", module = "profileinstaller")
+}
+
 dependencies {
   implementation(libs.androidx.appcompat)
   implementation(libs.androidx.recyclerview)

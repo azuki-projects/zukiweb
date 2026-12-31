@@ -23,6 +23,8 @@
 -keep class androidx.recyclerview.** { *; }
 -keep class androidx.core.content.FileProvider { *; }
 
-# Suppress harmless warnings from optional WebView/JDK stubs
+# Suppress harmless warnings from optional WebView/JDK/AndroidX stubs
 -dontwarn android.webkit.**
 -dontwarn java.nio.file.**
+-dontwarn androidx.profileinstaller.**
+-dontwarn androidx.concurrent.futures.**
